@@ -43,7 +43,7 @@ resource "aws_route_table_association" "public" {
 
 resource "aws_security_group" "alb" {
   name        = "${var.project}-alb"
-  description = "Public HTTP(S) to the load balancer"
+  description = "Public HTTP to the load balancer"
   vpc_id      = aws_vpc.main.id
 
   ingress {
@@ -53,11 +53,15 @@ resource "aws_security_group" "alb" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
-  ingress {
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+  # Only opened when a domain is set and the ALB serves HTTPS.
+  dynamic "ingress" {
+    for_each = local.https_enabled ? [1] : []
+    content {
+      from_port   = 443
+      to_port     = 443
+      protocol    = "tcp"
+      cidr_blocks = ["0.0.0.0/0"]
+    }
   }
 
   egress {
