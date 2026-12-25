@@ -51,8 +51,7 @@ resource "aws_iam_role" "task" {
   assume_role_policy = data.aws_iam_policy_document.ecs_assume.json
 }
 
-# Permissions for the GitHub Actions deploy role. Terraform does not create that
-# role; README.md shows how to create it and attach this document.
+# Permissions attached to the GitHub Actions deploy role below.
 data "aws_iam_policy_document" "ci_deploy" {
   statement {
     actions   = ["ecr:GetAuthorizationToken"]
@@ -76,4 +75,60 @@ data "aws_iam_policy_document" "ci_deploy" {
     actions   = ["ecs:UpdateService", "ecs:DescribeServices"]
     resources = [aws_ecs_service.app.id]
   }
+}
+
+# GitHub Actions OIDC provider. Only one per AWS account is allowed; if your
+# account already has one (common when multiple projects use it), set
+# `github_oidc_provider_exists = true` in terraform.tfvars and this data block
+# will look it up instead.
+resource "aws_iam_openid_connect_provider" "github" {
+  count          = var.github_oidc_provider_exists ? 0 : 1
+  url            = "https://token.actions.githubusercontent.com"
+  client_id_list = ["sts.amazonaws.com"]
+  # Not used for OIDC verification since 2023 — AWS trusts the TLS chain — but
+  # the argument is still required. Any value AWS accepts is fine.
+  thumbprint_list = ["ffffffffffffffffffffffffffffffffffffffff"]
+}
+
+data "aws_iam_openid_connect_provider" "github" {
+  count = var.github_oidc_provider_exists ? 1 : 0
+  url   = "https://token.actions.githubusercontent.com"
+}
+
+locals {
+  github_oidc_arn = var.github_oidc_provider_exists ? data.aws_iam_openid_connect_provider.github[0].arn : aws_iam_openid_connect_provider.github[0].arn
+}
+
+data "aws_iam_policy_document" "ci_deploy_assume" {
+  statement {
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+    principals {
+      type        = "Federated"
+      identifiers = [local.github_oidc_arn]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+
+    # Scope to this repo. Trusted on any branch, tag, PR and environment.
+    condition {
+      test     = "StringLike"
+      variable = "token.actions.githubusercontent.com:sub"
+      values   = ["repo:${var.github_repo}:*"]
+    }
+  }
+}
+
+resource "aws_iam_role" "ci_deploy" {
+  name               = "${var.project}-ci-deploy"
+  assume_role_policy = data.aws_iam_policy_document.ci_deploy_assume.json
+}
+
+resource "aws_iam_role_policy" "ci_deploy" {
+  name   = "deploy"
+  role   = aws_iam_role.ci_deploy.id
+  policy = data.aws_iam_policy_document.ci_deploy.json
 }

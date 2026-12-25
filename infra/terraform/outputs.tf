@@ -14,9 +14,19 @@ output "log_group_name" {
   value = aws_cloudwatch_log_group.app.name
 }
 
-output "ci_deploy_policy_json" {
-  description = "Attach to the GitHub OIDC deploy role."
-  value       = data.aws_iam_policy_document.ci_deploy.json
+output "ci_deploy_role_arn" {
+  description = "Set as the AWS_DEPLOY_ROLE_ARN secret in GitHub."
+  value       = aws_iam_role.ci_deploy.arn
+}
+
+output "ecr_registry" {
+  description = "Set as the ECR_REGISTRY secret in GitHub (no repo suffix)."
+  value       = split("/", aws_ecr_repository.app.repository_url)[0]
+}
+
+output "aws_region" {
+  description = "Set as the AWS_REGION secret in GitHub."
+  value       = var.aws_region
 }
 
 output "acm_validation_records" {

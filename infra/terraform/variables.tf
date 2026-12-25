@@ -84,3 +84,15 @@ variable "domain_name" {
   type        = string
   default     = ""
 }
+
+variable "github_repo" {
+  description = "GitHub repository (owner/name) allowed to assume the CI deploy role via OIDC."
+  type        = string
+  default     = "Anas-github-acc/Tomato.a3"
+}
+
+variable "github_oidc_provider_exists" {
+  description = "Set true if the GitHub Actions OIDC provider (token.actions.githubusercontent.com) already exists in this AWS account. Terraform will look it up instead of creating it."
+  type        = bool
+  default     = false
+}
