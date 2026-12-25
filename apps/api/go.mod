@@ -1,6 +1,6 @@
 module github.com/Anas-github-acc/Tomato.a3/apps/api
 
-go 1.23.0
+go 1.27.0
 
 require (
 	github.com/alicebob/miniredis/v2 v2.35.0

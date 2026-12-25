@@ -1,5 +1,5 @@
 # The build stage runs natively and cross-compiles, so arm64 images need no QEMU.
-FROM --platform=$BUILDPLATFORM golang:1.23-bookworm AS build
+FROM --platform=$BUILDPLATFORM golang:1.27-bookworm AS build
 ARG BUILDARCH
 ARG TARGETARCH
 WORKDIR /src

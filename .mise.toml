@@ -5,9 +5,9 @@
 # Install mise: https://mise.jdx.dev/getting-started.html
 
 [tools]
-go = "1.23.0"
-node = "20"
-pnpm = "9"
+go = "1.27.0"
+node = "26"
+pnpm = "12"
 task = "3"
 terraform = "1.9"
 # Pin goose to the version the api uses for migrations.
