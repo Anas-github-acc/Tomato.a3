@@ -85,9 +85,13 @@ resource "aws_iam_openid_connect_provider" "github" {
   count          = var.github_oidc_provider_exists ? 0 : 1
   url            = "https://token.actions.githubusercontent.com"
   client_id_list = ["sts.amazonaws.com"]
-  # Not used for OIDC verification since 2023 — AWS trusts the TLS chain — but
-  # the argument is still required. Any value AWS accepts is fine.
-  thumbprint_list = ["ffffffffffffffffffffffffffffffffffffffff"]
+  # Since 2023 AWS trusts GitHub's TLS chain and ignores these thumbprints at
+  # verification time, but the argument is still required. Real GitHub values,
+  # so a future AWS SDK/CLI run doesn't rewrite them to an obvious placeholder.
+  thumbprint_list = [
+    "6938fd4d98bab03faadb97b34396831e3780aea1",
+    "1c58a3a8518e8759bf075b76b750d4f2df264fcb",
+  ]
 }
 
 data "aws_iam_openid_connect_provider" "github" {
@@ -113,11 +117,15 @@ data "aws_iam_policy_document" "ci_deploy_assume" {
       values   = ["sts.amazonaws.com"]
     }
 
-    # Scope to this repo. Trusted on any branch, tag, PR and environment.
+    # Scope to this repo on any branch, tag, PR or environment.
+    # GitHub's sub format embeds immutable owner and repo IDs as @<id> suffixes
+    # (a rename-resistance feature), so both must appear in the pattern.
     condition {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repo}:*"]
+      values = [
+        "repo:${split("/", var.github_repo)[0]}@${var.github_owner_id}/${split("/", var.github_repo)[1]}@${var.github_repo_id}:*",
+      ]
     }
   }
 }

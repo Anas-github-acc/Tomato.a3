@@ -86,9 +86,21 @@ variable "domain_name" {
 }
 
 variable "github_repo" {
-  description = "GitHub repository (owner/name) allowed to assume the CI deploy role via OIDC."
+  description = "GitHub repository (owner/name) allowed to assume the CI deploy role via OIDC. Case-sensitive — must match the repo's GitHub casing."
   type        = string
   default     = "Anas-github-acc/Tomato.a3"
+}
+
+variable "github_owner_id" {
+  description = "Numeric GitHub user/org ID of the repository owner. From: gh api users/<owner> --jq .id (or gh api orgs/<owner> --jq .id). Pinned into the OIDC sub so renames of the owner cannot reuse this role."
+  type        = string
+  default     = "144697531"
+}
+
+variable "github_repo_id" {
+  description = "Numeric GitHub repository ID. From: gh api repos/<owner>/<repo> --jq .id. Pinned into the OIDC sub so a renamed or new repo with the same name cannot reuse this role."
+  type        = string
+  default     = "1509773143"
 }
 
 variable "github_oidc_provider_exists" {
