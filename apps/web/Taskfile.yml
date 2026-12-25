@@ -1,0 +1,50 @@
+version: "3"
+
+# Next.js web tasks. Call from the repo root as `task web:<name>`
+# or from this directory as `task <name>`.
+
+tasks:
+  default:
+    cmds:
+      - task --list-all
+    silent: true
+
+  install:
+    desc: Install JS dependencies with pnpm.
+    cmds:
+      - pnpm install
+
+  dev:
+    desc: Start the Next.js dev server.
+    cmds:
+      - pnpm dev
+
+  build:
+    desc: Build for production.
+    cmds:
+      - pnpm build
+
+  start:
+    desc: Serve the production build.
+    cmds:
+      - pnpm start
+
+  lint:
+    desc: Run eslint.
+    cmds:
+      - pnpm lint
+
+  typecheck:
+    desc: Run the TypeScript compiler in check-only mode.
+    cmds:
+      - pnpm typecheck
+
+  fmt:
+    desc: Format (via Next's lint fixer).
+    cmds:
+      - pnpm lint --fix
+
+  gen:
+    desc: Regenerate the typed API client from apps/api/docs/openapi.yaml.
+    cmds:
+      - pnpm gen

@@ -16,6 +16,8 @@ out/
 .pnpm-store/
 .turbo/
 *.tsbuildinfo
+# Next.js regenerates this on every build; not meant to be edited.
+next-env.d.ts
 
 # terraform
 infra/terraform/.terraform/
