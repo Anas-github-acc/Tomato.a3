@@ -1,0 +1,47 @@
+=== RUBRIC 1: API design, auth, roles, validation, errors, docs ===
+ran_at=2026-12-25T00:14:10Z
+
+--- (a) OpenAPI + Swagger UI served ---
+GET /openapi.yaml -> HTTP 200, bytes=18616
+GET /docs         -> HTTP 200
+routes documented: 13
+429 documented: 3
+securitySchemes block:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+
+
+--- (b) Unauth POST /api/orders (expect 401) ---
+{"error":{"code":"UNAUTHORIZED","message":"missing bearer token","details":{}}}
+
+HTTP 401
+
+--- (c) Seed actors ---
+customer/restaurant/rider seeded
+
+--- (d) RBAC: rider POST /api/orders (expect 403) ---
+{"error":{"code":"FORBIDDEN","message":"your role cannot access this resource","details":{}}}
+
+HTTP 403
+
+--- (e) RBAC: customer flipping order status (expect 403) ---
+order=14ec22a0-db93-4f13-bc91-8c0b2fe1e4e2
+{"error":{"code":"FORBIDDEN","message":"your role cannot perform this transition","details":{}}}
+
+HTTP 403
+
+--- (f) Validation: bad body (expect 400) ---
+{"error":{"code":"INVALID_JSON","message":"request body is not valid JSON for this endpoint","details":{}}}
+
+HTTP 400
+
+--- (g) Error envelope shape ---
+{"error":{"code":"ORDER_NOT_FOUND","message":"order not found","details":{}}}
+
+
+--- (h) Idempotency-Key: replay returns same id ---
+first =3207ec7a-f42f-499c-a6e1-42c4da8840a3
+replay=3207ec7a-f42f-499c-a6e1-42c4da8840a3
+PASS same id
+
+=== END ===

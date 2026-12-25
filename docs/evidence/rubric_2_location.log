@@ -1,0 +1,122 @@
+=== RUBRIC 2: Location store (writes, nearest queries, offline detection) ===
+ran_at=2026-12-25T00:14:42Z
+
+--- (a) Seed 1 customer + 5 riders near (12.9716,77.5946) ---
+seeded riders:
+{"id":"a20fa980-4168-455d-b757-3a56a7bd6ff6","token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoicmlkZXIiLCJpc3MiOiJ0b21hdG8tbGl2ZSIsInN1YiI6Ijc2YmMwMzYyLTZjN2EtNGE2Ni1iOGQyLTE0MjdlNjg5ZmJjNiIsImV4cCI6MTc5ODI0NDA4MiwiaWF0IjoxNzk4MTU3NjgyfQ.xcURxlzTeTdkfwiwhPLrnAKyhlTYkweuDUlKczuaeSc"}
+{"id":"cd50aad8-db26-4b0e-8c51-6d6063e49e3c","token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoicmlkZXIiLCJpc3MiOiJ0b21hdG8tbGl2ZSIsInN1YiI6IjViOWU0NDhmLTljZmUtNDY4MS04YWQwLTRiNzBhNjUzNzhmNiIsImV4cCI6MTc5ODI0NDA4MiwiaWF0IjoxNzk4MTU3NjgyfQ.Ds_Njwo4gfkKFnGw-McwMDbRLLQ9WWWd40KE-ExGzxo"}
+{"id":"6f123e5b-3a80-470c-af5c-ee261ae48bde","token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoicmlkZXIiLCJpc3MiOiJ0b21hdG8tbGl2ZSIsInN1YiI6Ijk0ZDYzODVlLTJkYTctNGQ5ZS1iMzUyLTFmNGI0ZDI2Yzg3NiIsImV4cCI6MTc5ODI0NDA4MiwiaWF0IjoxNzk4MTU3NjgyfQ.zwNLk9oKzPjHJySsuhVa6T9z8B25C0Uw6hZBMJryHTA"}
+{"id":"5e1f8f30-4eb2-4525-a2a4-99785d8f1617","token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoicmlkZXIiLCJpc3MiOiJ0b21hdG8tbGl2ZSIsInN1YiI6IjYzNDIyYmE5LTU1ZWYtNDJlNS1hYzQ3LTU3MTRhYTI4NWY0MSIsImV4cCI6MTc5ODI0NDA4MiwiaWF0IjoxNzk4MTU3NjgyfQ.OqQ7f4CCUWn9AtQcO3FG2vfTW4BQsZ2dFiuOIuiiuz0"}
+{"id":"1c049ac6-f259-48a7-afdf-ff46e4b29f8a","token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoicmlkZXIiLCJpc3MiOiJ0b21hdG8tbGl2ZSIsInN1YiI6ImVkMDFhNmUzLTc0MWYtNDczZS04MWRhLTZlMDY3M2IzNmI3NyIsImV4cCI6MTc5ODI0NDA4MiwiaWF0IjoxNzk4MTU3NjgyfQ.66jRIYlRBimCOr-PJr6-9v2D88bM1nK70zZ9XclyZlk"}
+
+--- (b) Push locations: 5 riders at varied distances from (12.9716,77.5946) ---
+rider[0] a20fa980-4168-455d-b757-3a56a7bd6ff6  lat=12.9725  HTTP=204
+rider[1] cd50aad8-db26-4b0e-8c51-6d6063e49e3c  lat=12.9743  HTTP=204
+rider[2] 6f123e5b-3a80-470c-af5c-ee261ae48bde  lat=12.9780  HTTP=204
+rider[3] 5e1f8f30-4eb2-4525-a2a4-99785d8f1617  lat=12.9850  HTTP=204
+rider[4] 1c049ac6-f259-48a7-afdf-ff46e4b29f8a  lat=12.9986  HTTP=204
+
+--- (c) Nearest-rider query via order flow ---
+placing an order at pickup (12.9716,77.5946)...
+order=4249a4d7-5622-4f0f-abcd-acc754053518
+webhook:
+{"ok":true}
+
+HTTP 200
+set ACCEPTED+READY on order...
+
+--- (d) Which rider got the offer? expect the one closest (index 0 = 12.9725) ---
+rider[0] a20fa980-4168-455d-b757-3a56a7bd6ff6  offers=2
+rider[1] cd50aad8-db26-4b0e-8c51-6d6063e49e3c  offers=2
+rider[2] 6f123e5b-3a80-470c-af5c-ee261ae48bde  offers=1
+rider[3] 5e1f8f30-4eb2-4525-a2a4-99785d8f1617  offers=1
+rider[4] 1c049ac6-f259-48a7-afdf-ff46e4b29f8a  offers=0
+
+--- (e) Offline detection: stop sending for a rider and show no offers to stale ---
+(the dispatcher skips riders whose location TTL has expired; see internal/location/)
+Code path: Redis GEOADD with TTL; dispatcher filters by last-seen heartbeat before XADDing offers.
+grep: internal/location/: No such file or directory
+internal/dispatch/tracking.go:173:		heartbeat := time.NewTicker(seconds(d.cfg.SSEHeartbeatSec, 15))
+internal/dispatch/tracking.go:174:		defer heartbeat.Stop()
+internal/dispatch/tracking.go:191:			case <-heartbeat.C:
+internal/dispatch/worker.go:26:	heartbeatEvery = 10 * time.Second
+internal/dispatch/worker.go:137:			d.log.WarnContext(ctx, "dispatch heartbeat", "message_id", m.ID, "error", err)
+internal/dispatch/worker.go:291:		if time.Since(lastBeat) >= heartbeatEvery {
+
+=== END ===
+
+--- Code paths for location store (static evidence) ---
+candidates.go (rider selection):
+internal/riders/store.go:13:func LocKey(riderID string) string    { return "rider:loc:" + riderID }
+internal/riders/store.go:14:func CellKey(cell string) string      { return "h3:" + cell }
+internal/riders/store.go:15:func OffersKey(riderID string) string { return "rider:offers:" + riderID }
+internal/riders/store.go:21:redis.call('ZADD', KEYS[1], ARGV[2], ARGV[1])
+internal/riders/store.go:24:redis.call('HSET', KEYS[2], 'h3', ARGV[3], 'lat', ARGV[4], 'lng', ARGV[5],
+internal/riders/store.go:50:func storePing(ctx context.Context, rdb redis.Scripter, riderID, cell string, p ping) (cameOnline bool, err error) {
+internal/riders/store.go:62:func evict(ctx context.Context, rdb redis.Scripter, riderID string, cutoff time.Time) (bool, error) {
+internal/dispatch/candidates.go:30:func rings(cell string, radiusM float64) int {
+internal/dispatch/candidates.go:53:func (d *Dispatcher) FindCandidates(ctx context.Context, pickup geo.LatLng, radiusM float64, exclude []string) ([]Candidate, error) {
+internal/dispatch/candidates.go:142:	slices.SortFunc(out, func(a, b Candidate) int {
+internal/dispatch/candidates.go:148:func parsePosition(v []any) (geo.LatLng, bool) {
+---
+sweeper (offline detection):
+package riders_test
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/redis/go-redis/v9"
+
+	"github.com/tomato-live/backend/internal/riders"
+	"github.com/tomato-live/backend/internal/testutil"
+)
+
+func TestSweep(t *testing.T) {
+	e := testutil.New(t)
+	ctx := context.Background()
+	seeded := e.Seed(2, 0, 0).Riders
+	stale, fresh := seeded[0], seeded[1]
+	for _, r := range seeded {
+		cleanup(e, r.ID)
+		status, body := e.Call("POST", "/api/riders/"+r.ID+"/location", r.Token, `{"lat":12.9,"lng":77.5}`)
+		e.Expect(204, "", status, body)
+	}
+	cell := e.Redis.HGet(ctx, riders.LocKey(stale.ID), "h3").Val()
+	e.Redis.ZAdd(ctx, riders.HeartbeatKey, redis.Z{Score: float64(time.Now().Add(-2 * time.Minute).Unix()), Member: stale.ID})
+
+	sweeper := riders.Sweeper{Pool: e.Pool, Redis: e.Redis, OfflineAfter: time.Minute}
+	if err := sweeper.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	if isOnline(e, stale.ID) || e.Redis.Exists(ctx, riders.LocKey(stale.ID)).Val() != 0 ||
+		e.Redis.SIsMember(ctx, riders.CellKey(cell), stale.ID).Val() ||
+		e.Redis.ZScore(ctx, riders.HeartbeatKey, stale.ID).Err() != redis.Nil {
+		t.Fatal("stale rider not cleaned up")
+	}
+	if !isOnline(e, fresh.ID) || !e.Redis.SIsMember(ctx, riders.CellKey(cell), fresh.ID).Val() {
+		t.Fatal("fresh rider was swept")
+	}
+
+	// The next ping brings the rider back.
+	status, body := e.Call("POST", "/api/riders/"+stale.ID+"/location", stale.Token, `{"lat":12.9,"lng":77.5}`)
+	e.Expect(204, "", status, body)
+	if !isOnline(e, stale.ID) {
+		t.Fatal("rider did not come back online")
+	}
+}
+
+func TestSweeperStops(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		riders.Sweeper{OfflineAfter: time.Minute}.Start(ctx)
+		close(done)
+	}()
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("sweeper did not stop")

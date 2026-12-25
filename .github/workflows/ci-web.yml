@@ -1,0 +1,39 @@
+name: ci-web
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/web/**"
+      - "apps/api/docs/openapi.yaml"
+      - ".mise.toml"
+      - ".github/workflows/ci-web.yml"
+  pull_request:
+    paths:
+      - "apps/web/**"
+      - "apps/api/docs/openapi.yaml"
+      - ".mise.toml"
+      - ".github/workflows/ci-web.yml"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: apps/web
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
+        with:
+          working_directory: ${{ github.workspace }}
+      - run: pnpm install --frozen-lockfile
+      # The generated client is checked in; regenerate and fail if it drifts.
+      - run: pnpm gen
+      - run: git diff --exit-code lib/api/schema.d.ts
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm build

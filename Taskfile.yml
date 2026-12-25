@@ -1,0 +1,62 @@
+version: "3"
+
+# Root task runner. Delegates to each app's Taskfile and to infra.
+#
+# Install task: https://taskfile.dev/installation/  (or `mise install` from repo root).
+# Common entries:
+#   task              # list tasks
+#   task up           # start local postgres + redis
+#   task api:run      # run the Go api
+#   task web:dev      # run the Next.js dev server
+#   task api:test     # run api tests
+#   task gen          # regenerate the TS client from openapi.yaml
+
+includes:
+  api:
+    taskfile: ./apps/api/Taskfile.yml
+    dir: ./apps/api
+  web:
+    taskfile: ./apps/web/Taskfile.yml
+    dir: ./apps/web
+    optional: true
+  infra:
+    taskfile: ./infra/Taskfile.yml
+    dir: ./infra
+
+tasks:
+  default:
+    cmds:
+      - task --list-all
+    silent: true
+
+  up:
+    desc: Start local postgres and redis.
+    cmds:
+      - task: infra:up
+
+  down:
+    desc: Stop local postgres and redis.
+    cmds:
+      - task: infra:down
+
+  gen:
+    desc: Regenerate the typed API client from apps/api/docs/openapi.yaml.
+    cmds:
+      - task: web:gen
+
+  fmt:
+    desc: Format every language in the repo.
+    cmds:
+      - task: api:fmt
+      - task: web:fmt
+
+  lint:
+    desc: Lint every language in the repo.
+    cmds:
+      - task: api:lint
+      - task: web:lint
+
+  test:
+    desc: Run every test suite.
+    cmds:
+      - task: api:test

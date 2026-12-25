@@ -1,0 +1,38 @@
+version: "3"
+
+# Infra tasks: local docker services and terraform wrappers.
+
+tasks:
+  default:
+    cmds:
+      - task --list-all
+    silent: true
+
+  up:
+    desc: Start local postgres and redis.
+    cmds:
+      - docker compose up -d --wait
+      - docker compose exec -T postgres createdb -U postgres tomato_test 2>/dev/null || true
+
+  down:
+    desc: Stop local postgres and redis.
+    cmds:
+      - docker compose down
+
+  tf-init:
+    desc: terraform init in the production environment.
+    dir: ./terraform
+    cmds:
+      - terraform init
+
+  tf-plan:
+    desc: terraform plan in the production environment.
+    dir: ./terraform
+    cmds:
+      - terraform plan
+
+  tf-apply:
+    desc: terraform apply in the production environment (asks for confirmation).
+    dir: ./terraform
+    cmds:
+      - terraform apply

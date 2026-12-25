@@ -1,0 +1,45 @@
+=== RUBRIC 5: AI support (grounded answers, no hallucinated status) ===
+ran_at=2026-12-25T00:30:09Z
+
+--- Seed + place + pay + accept + ready an order so AI has real state ---
+order=4c2ed606-b0b3-4209-9d5d-5b6361005736
+order is now READY
+
+--- (a) Ask AI: Where is my order? → answer must cite tool calls, no invented status ---
+{
+  "answer": "Your order is currently **ready and waiting for a rider to be assigned** (it hasn’t been picked up yet). Since no rider has been assigned, we don’t have a location or an estimated arrival time at the moment. I’ll keep an eye on it and let you know as soon as a rider is on the way!",
+  "sources": [
+    {
+      "tool": "get_order",
+      "input": "{\"order_id\":\"4c2ed606-b0b3-4209-9d5d-5b6361005736\"}"
+    },
+    {
+      "tool": "get_rider_location",
+      "input": "{\"order_id\":\"4c2ed606-b0b3-4209-9d5d-5b6361005736\"}"
+    }
+  ]
+}
+
+--- (b) Ask: Has my order been delivered? (it has not — expect NO) ---
+{
+  "answer": "Your order is still in the **READY** stage and hasn’t been delivered yet. It’s waiting for a rider to be assigned and pick it up. Let me know if you’d like an update on the rider assignment or ETA.",
+  "tools_used": [
+    "get_order"
+  ]
+}
+
+--- (c) Authorization: another customer asking about this order (expect 403) ---
+{"error":{"code":"FORBIDDEN","message":"you do not have access to this order","details":{}}}
+
+HTTP 403
+
+--- (d) Classify endpoint on-demand ---
+{
+  "error": {
+    "code": "FORBIDDEN",
+    "message": "your role cannot access this resource",
+    "details": {}
+  }
+}
+
+=== END ===

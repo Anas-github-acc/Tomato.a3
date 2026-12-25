@@ -1,0 +1,47 @@
+=== RUBRIC 4: Payment webhook (forged + replayed rejected) ===
+ran_at=2026-12-25T00:16:23Z
+
+--- Seed + place order (total=400) ---
+order=8ce8e5bd-8de4-43ce-b12a-6dedc91293aa (total=400)
+
+--- (a) Missing signature (expect 401) ---
+{"error":{"code":"INVALID_SIGNATURE","message":"webhook signature is invalid","details":{}}}
+
+HTTP 401
+
+--- (b) Forged signature with WRONG secret (expect 401) ---
+{"error":{"code":"INVALID_SIGNATURE","message":"webhook signature is invalid","details":{}}}
+
+HTTP 401
+
+--- (c) Malformed signature header (expect 401) ---
+{"error":{"code":"INVALID_SIGNATURE","message":"webhook signature is invalid","details":{}}}
+
+HTTP 401
+
+--- (d) Stale timestamp (sig valid but ts 10 min old → expect 401) ---
+{"error":{"code":"INVALID_SIGNATURE","message":"webhook signature is invalid","details":{}}}
+
+HTTP 401
+
+--- (e) Underpay amount=1 (expect 422 AMOUNT_MISMATCH) ---
+{"error":{"code":"AMOUNT_MISMATCH","message":"webhook amount 1 is less than order total 400.00","details":{}}}
+
+HTTP 422
+
+--- (f) Correct signature + amount (expect 200) ---
+{"ok":true}
+
+HTTP 200
+
+--- (g) REPLAY same event id (expect 200 + duplicate:true) ---
+{"duplicate":true,"ok":true}
+
+HTTP 200
+
+--- (h) Tampered body with original signature (expect 401) ---
+{"error":{"code":"INVALID_SIGNATURE","message":"webhook signature is invalid","details":{}}}
+
+HTTP 401
+
+=== END ===

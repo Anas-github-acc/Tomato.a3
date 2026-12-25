@@ -1,0 +1,28 @@
+=== RUBRIC 3: Realtime tracking + ETA ===
+ran_at=2026-12-25T00:15:30Z
+
+--- (a) Seed + place + pay + accept + ready an order ---
+order=b7ef4524-a22f-431f-83e9-9b7a9adf091b
+wait for offer...
+offer=bd8b754a-143b-4df3-b2ae-a120b37cd961
+
+--- (b) SSE track stream: capture 8 seconds, show distinct events ---
+snapshot | {"eta":{"eta_seconds":194,"waypoint":"restaurant","distance_m":1164},"order":{"id":"b7ef4524-a22f-431f-83e9-9b7a9adf091b","customer_id":"ed7d1cf9-4723-454f-96f7-9a66f464bb33","restaurant_id":"151dec21-7bcc-4ed2-9e8c-0ceccf286ec7","assigned_rider_id":"638a83a8-ab8f-4c90-a774-8ae442419aba","status":"READY","total":200,"items":[{"qty":1,"name":"x","price":200}],"pickup_lat":12.9716,"pickup_lng":77.5946,"drop_lat":12.98,"drop_lng":77.6,"created_at":"2026-12-25T00:15:33.137669Z","updated_at":"2026-12-25T00:15:39.324247Z","placed_at":"2026-12-25T00:15:33.137669Z","ready_at":"2026-12-25T00:15:38.142656Z","picked_up_at":null,"delivered_at":null,"cancelled_at":null,"paid_at":"2026-12-25T00:15:33.898328Z"},"rider":{"id":"638a83a8-ab8f-4c90-a774-8ae442419aba","location":{"lat":12.972,"lng":77.595,"heading":0,"speed_mps":0,"ts":1798157732}}}
+eta | {"eta_seconds":194,"waypoint":"restaurant","distance_m":1164}
+
+--- (c) ETA sanity: compute distance to pickup vs eta_seconds ---
+{
+  "waypoint": "restaurant",
+  "eta_seconds": 194,
+  "distance_m": 1164,
+  "speed_check": 6
+}
+
+--- (d) Rider pushes new location → eta updates ---
+{
+  "eta_seconds": 189,
+  "waypoint": "restaurant",
+  "distance_m": 1133
+}
+
+=== END ===

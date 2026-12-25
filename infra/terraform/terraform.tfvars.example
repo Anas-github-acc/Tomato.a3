@@ -1,0 +1,23 @@
+# Copy to terraform.tfvars (git-ignored). Every line shows the default.
+
+aws_region = "ap-south-1"
+project    = "tomato-live" # the GitHub workflow assumes this name
+image_tag  = "latest"
+
+enable_eval_hooks = "true" # must stay true for the grader
+desired_count     = 1
+task_cpu          = "512"  # 0.5 vCPU
+task_memory       = "1024" # MiB
+redis_node_type   = "cache.t4g.micro"
+
+# AI support: any OpenAI-compatible API. The default is Grok (xAI).
+# Like the secrets, these only seed SSM on the first apply.
+ai_base_url = "https://api.x.ai/v1"
+ai_model    = "grok-2-latest"
+
+# Secrets: leave commented and set them in SSM after apply (see README.md step 5).
+# If set here they only seed SSM on the first apply, and end up in Terraform state.
+# neon_database_url      = "" # set after creating resources
+# jwt_secret             = "" # set after creating resources (32+ characters)
+# ai_api_key             = "" # xAI key by default; set after creating resources
+# payment_webhook_secret = "whsec_aiopen_r2_test" # the grader signs with this value

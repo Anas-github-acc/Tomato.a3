@@ -1,0 +1,18 @@
+# Single source of truth for toolchain versions.
+# CI and local dev both read from this file; bump here to bump everywhere.
+#
+# Install everything in this file: `mise install`
+# Install mise: https://mise.jdx.dev/getting-started.html
+
+[tools]
+go = "1.23.0"
+node = "20"
+pnpm = "9"
+task = "3"
+terraform = "1.9"
+# Pin goose to the version the api uses for migrations.
+"go:github.com/pressly/goose/v3/cmd/goose" = "v3.24.3"
+
+[env]
+# Loaded into the shell when inside the repo; app-specific .env files still win.
+PROJECT_ROOT = "{{ config_root }}"

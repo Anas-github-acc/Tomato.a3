@@ -1,0 +1,86 @@
+variable "aws_region" {
+  type    = string
+  default = "ap-south-1"
+}
+
+variable "project" {
+  description = "Name of the ECS cluster, service, ECR repo and SSM prefix. The GitHub workflow assumes tomato-live."
+  type        = string
+  default     = "tomato-live"
+}
+
+variable "image_tag" {
+  type    = string
+  default = "latest"
+}
+
+# The secrets below only seed SSM on the first apply. Later changes are ignored
+# (rotate with `aws ssm put-parameter`). Left empty, a CHANGE_ME placeholder is stored.
+variable "neon_database_url" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
+variable "ai_api_key" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
+variable "ai_base_url" {
+  description = "OpenAI-compatible API base URL. Groq default; works with xAI (https://api.x.ai/v1), OpenAI, etc."
+  type        = string
+  default     = "https://api.groq.com/openai/v1"
+}
+
+variable "ai_model" {
+  description = "Model identifier for the chosen provider."
+  type        = string
+  default     = "llama-3.3-70b-versatile"
+}
+
+variable "jwt_secret" {
+  description = "At least 32 characters."
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
+variable "payment_webhook_secret" {
+  description = "The grader signs webhooks with the default value."
+  type        = string
+  sensitive   = true
+  default     = "whsec_aiopen_r2_test"
+}
+
+variable "enable_eval_hooks" {
+  type    = string
+  default = "true"
+}
+
+variable "desired_count" {
+  type    = number
+  default = 1
+}
+
+variable "task_cpu" {
+  type    = string
+  default = "512"
+}
+
+variable "task_memory" {
+  type    = string
+  default = "1024"
+}
+
+variable "redis_node_type" {
+  type    = string
+  default = "cache.t4g.micro"
+}
+
+variable "domain_name" {
+  description = "Fully-qualified subdomain for HTTPS (e.g. tomato.anasahamad.tech). Leave empty to skip HTTPS; ALB serves HTTP only."
+  type        = string
+  default     = ""
+}

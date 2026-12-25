@@ -1,0 +1,7 @@
+# State and tfvars contain secrets. The repo is public: never commit them.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
+crash.log
