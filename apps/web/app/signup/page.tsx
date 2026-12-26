@@ -1,9 +1,13 @@
+import type { Metadata } from "next";
 import { SiteNav } from "@/components/site-nav";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { AuthForm } from "@/components/auth/auth-form";
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Tomato · Create an account",
+  description: "Create a Tomato account to place food delivery orders with live tracking or deliver as a rider.",
+  alternates: { canonical: "/signup" },
+  robots: { index: false, follow: true },
 };
 
 export default function SignupPage() {

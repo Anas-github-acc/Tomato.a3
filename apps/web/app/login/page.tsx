@@ -1,9 +1,13 @@
+import type { Metadata } from "next";
 import { SiteNav } from "@/components/site-nav";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { AuthForm } from "@/components/auth/auth-form";
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Tomato · Sign in",
+  description: "Sign in to Tomato to track your live food delivery order or go online as a rider.",
+  alternates: { canonical: "/login" },
+  robots: { index: false, follow: true },
 };
 
 export default function LoginPage() {

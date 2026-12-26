@@ -1,6 +1,8 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Menu } from "lucide-react";
 import { REPO_URL, REPORT_URL } from "@/lib/github";
+import tomatoLogo from "@/public/Tomato_icon_secondary.png";
 
 const LINKS = [
   ["Platform", "/#platform"],
@@ -13,11 +15,15 @@ export function SiteNav() {
   return (
     <header className="sticky top-0 z-50 h-[79px]">
       <nav className="mx-auto flex h-full w-[calc(100%-32px)] max-w-[1320px] items-center border-x border-light-grey bg-cream">
-        <Link href="/" className="mr-8 flex items-center gap-1.5 pl-4 text-[21px] font-bold tracking-[-0.06em] text-ink">
-          <svg viewBox="0 0 20 12" className="h-3 w-5" fill="currentColor" aria-hidden>
-            <path d="M5 2h15l-5 8H0z" />
-          </svg>
-          Tomato
+        <Link href="/" aria-label="Tomato home" className="mr-8 flex items-center pl-4">
+          <span className="relative block h-8 w-[136px] overflow-hidden">
+            <Image
+              src={tomatoLogo}
+              alt="Tomato"
+              priority
+              className="pointer-events-none absolute top-1/2 left-1/2 h-[76px] w-auto max-w-none -translate-x-1/2 -translate-y-1/2"
+            />
+          </span>
         </Link>
 
         <ul className="hidden items-center gap-1 lg:flex">

@@ -14,10 +14,43 @@ import { MadeToMeasure } from "@/components/sections/made-to-measure";
 import { FadeOut } from "@/components/sections/fade-out";
 import { Footer } from "@/components/sections/footer";
 import { ScrollJourney } from "@/components/scroll-journey";
+import { REPO_URL } from "@/lib/github";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      name: SITE_NAME,
+      url: SITE_URL,
+      description: SITE_DESCRIPTION,
+    },
+    {
+      "@type": "Organization",
+      name: SITE_NAME,
+      url: SITE_URL,
+      logo: `${SITE_URL}/Tomato_icon_red.png`,
+      sameAs: [REPO_URL],
+    },
+    {
+      "@type": "SoftwareApplication",
+      name: SITE_NAME,
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      description: SITE_DESCRIPTION,
+      url: SITE_URL,
+    },
+  ],
+};
 
 export default function Home() {
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
       <SiteNav />
       <main className="relative">
         <Grid cols={1} className="-mt-[79px] h-[79px]" />
