@@ -54,6 +54,8 @@ type Config struct {
 	RateLimitPerMinPublic int `env:"RATE_LIMIT_PER_MIN_PUBLIC" envDefault:"60"`
 	RateLimitPerMinAuth   int `env:"RATE_LIMIT_PER_MIN_AUTH" envDefault:"600"`
 
+	CORSAllowedOrigins []string `env:"CORS_ALLOWED_ORIGINS" envSeparator:","`
+
 	// Consumed by Terraform; listed so the struct mirrors .env.example.
 	AWSRegion     string `env:"AWS_REGION"`
 	ECSCluster    string `env:"ECS_CLUSTER"`

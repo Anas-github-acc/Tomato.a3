@@ -28,6 +28,7 @@ func New(cfg config.Config, pool *pgxpool.Pool, rdb *redis.Client) http.Handler 
 	tokens := auth.NewTokens(cfg.JWTSecret, cfg.JWTIssuer, time.Duration(cfg.JWTTTLHours)*time.Hour)
 
 	r := httpx.NewRouter()
+	r.Use(httpx.CORS(cfg.CORSAllowedOrigins))
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
