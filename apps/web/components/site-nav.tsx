@@ -46,6 +46,15 @@ export function SiteNav() {
             Sign in
           </Link>
           <Link
+            href="/signup"
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "hidden sm:inline-flex"
+            )}
+          >
+            Sign up
+          </Link>
+          <Link
             href="/order/demo"
             className={buttonVariants({ size: "sm" })}
           >
