@@ -28,14 +28,31 @@ tasks:
       - go build -o bin/simulator ./cmd/simulator
 
   sim-run:
-    desc: Run the simulator against a local server (needs ENABLE_EVAL_HOOKS=true).
+    desc: "Run the simulator. Defaults to local. Override with SERVER=, RIDERS=, ORDERS=, RESTAURANTS=, CUSTOMERS=, DURATION=, GRACE= (see vars)."
     deps: [sim-build]
+    vars:
+      SERVER: '{{.SERVER | default (printf "http://localhost:%s" (env "PORT" | default "8080"))}}'
+      RIDERS: '{{.RIDERS | default "100"}}'
+      ORDERS: '{{.ORDERS | default "200"}}'
+      RESTAURANTS: '{{.RESTAURANTS | default "20"}}'
+      CUSTOMERS: '{{.CUSTOMERS | default "50"}}'
+      DURATION: '{{.DURATION | default "2m"}}'
+      GRACE: '{{.GRACE | default "90s"}}'
+      AREA_LAT: '{{.AREA_LAT | default "12.9716"}}'
+      AREA_LNG: '{{.AREA_LNG | default "77.5946"}}'
+      AREA_RADIUS_M: '{{.AREA_RADIUS_M | default "5000"}}'
+      RIDER_CAPACITY: '{{.RIDER_CAPACITY | default "2"}}'
+      SPEED_MPS: '{{.SPEED_MPS | default "60"}}'
+      WEBHOOK_SECRET: '{{.WEBHOOK_SECRET | default (env "PAYMENT_WEBHOOK_SECRET" | default "whsec_aiopen_r2_test")}}'
     cmds:
       - |
-        ./bin/simulator --server "http://localhost:${PORT:-8080}" \
-          --riders 100 --orders 200 --duration 2m \
-          --area-lat 12.9716 --area-lng 77.5946 --area-radius-m 5000 \
-          --rider-capacity 2 --webhook-secret "${PAYMENT_WEBHOOK_SECRET:-whsec_aiopen_r2_test}" \
+        ./bin/simulator -server "{{.SERVER}}" \
+          -riders {{.RIDERS}} -orders {{.ORDERS}} \
+          -restaurants {{.RESTAURANTS}} -customers {{.CUSTOMERS}} \
+          -duration {{.DURATION}} -grace {{.GRACE}} \
+          -area-lat {{.AREA_LAT}} -area-lng {{.AREA_LNG}} -area-radius-m {{.AREA_RADIUS_M}} \
+          -rider-capacity {{.RIDER_CAPACITY}} -speed-mps {{.SPEED_MPS}} \
+          -webhook-secret "{{.WEBHOOK_SECRET}}" \
           {{.SIM_ARGS}}
 
   run:
@@ -62,7 +79,7 @@ tasks:
       - go run ./cmd/server migrate down
 
   migrate-create:
-    desc: Create a new migration file. Usage:  task api:migrate-create NAME=foo
+    desc: "Create a new migration file. Usage: task api:migrate-create NAME=foo"
     preconditions:
       - sh: test -n "{{.NAME}}"
         msg: "NAME is required: task api:migrate-create NAME=foo"

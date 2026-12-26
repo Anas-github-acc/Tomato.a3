@@ -1,0 +1,24 @@
+Seeded 200 riders, 40 restaurants, 100 customers.
+[   8s] orders=129 PLACED=123 ACCEPTED=6 errors=0
+[  28s] orders=452 PLACED=293 ACCEPTED=149 READY=10 errors=0
+[  65s] orders=600 PLACED=158 ACCEPTED=135 READY=290 PICKED_UP=17 errors=0
+[  83s] orders=600 ACCEPTED=9 READY=533 PICKED_UP=49 DELIVERED=9 errors=0
+[ 110s] orders=600 READY=493 PICKED_UP=63 DELIVERED=44 errors=0
+[ 135s] orders=600 READY=421 PICKED_UP=80 DELIVERED=99 errors=0
+[ 149s] orders=600 READY=355 PICKED_UP=105 DELIVERED=140 errors=0
+[ 170s] orders=600 READY=302 PICKED_UP=99 DELIVERED=199 errors=0
+[ 181s] orders=600 READY=260 PICKED_UP=76 DELIVERED=264 errors=0
+[ 192s] orders=600 READY=220 PICKED_UP=75 DELIVERED=305 errors=2
+[ 210s] orders=600 READY=189 PICKED_UP=87 DELIVERED=324 errors=2
+
+Simulation complete.
+ Orders created:       600
+ Delivered:            356  (59%)
+ Still in flight:      244
+ Avg assign latency:   37.1s
+ Avg delivery time:    135s
+ Double assignments:   0   ✅
+ Over-capacity riders: 0   ✅
+ Request errors:       2
+   - POST Post "https://tomato.anasahamad.tech/api/orders/bb164189-cd6d-4a0f-9d9e-969dfb620793/status": http2: server sent GOAWAY and closed the connection; LastStreamID=19999, ErrCode=NO_ERROR, debug=""
+   - POST Post "https://tomato.anasahamad.tech/api/orders/2c2edca4-befa-4aaa-9f7d-068fe8312813/status": http2: server sent GOAWAY and closed the connection; LastStreamID=19999, ErrCode=NO_ERROR, debug=""

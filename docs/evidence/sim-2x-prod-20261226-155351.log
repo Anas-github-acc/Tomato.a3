@@ -1,0 +1,27 @@
+Seeded 200 riders, 40 restaurants, 100 customers.
+[  11s] orders=177 PLACED=177 errors=0
+[  28s] orders=494 PLACED=344 ACCEPTED=150 errors=0
+[  59s] orders=600 PLACED=113 ACCEPTED=160 READY=310 PICKED_UP=17 errors=0
+[  87s] orders=600 PLACED=2 ACCEPTED=31 READY=502 PICKED_UP=53 DELIVERED=12 errors=201
+[ 113s] orders=600 ACCEPTED=2 READY=485 PICKED_UP=62 DELIVERED=51 errors=201
+[ 134s] orders=600 ACCEPTED=2 READY=407 PICKED_UP=93 DELIVERED=98 errors=201
+[ 158s] orders=600 ACCEPTED=2 READY=330 PICKED_UP=102 DELIVERED=166 errors=201
+[ 172s] orders=600 ACCEPTED=2 READY=290 PICKED_UP=71 DELIVERED=237 errors=201
+[ 192s] orders=600 ACCEPTED=2 READY=257 PICKED_UP=64 DELIVERED=277 errors=201
+[ 202s] orders=600 ACCEPTED=2 READY=223 PICKED_UP=68 DELIVERED=307 errors=223
+[ 210s] orders=600 ACCEPTED=2 READY=192 PICKED_UP=79 DELIVERED=327 errors=223
+
+Simulation complete.
+ Orders created:       600
+ Delivered:            342  (57%)
+ Still in flight:      258
+ Avg assign latency:   37.6s
+ Avg delivery time:    134s
+ Double assignments:   0   ✅
+ Over-capacity riders: 0   ✅
+ Request errors:       223
+   - POST Post "https://tomato.anasahamad.tech/api/riders/9301e041-04ad-4a13-9005-d982cf7bcfe8/location": read tcp 192.168.29.200:40442->104.21.6.193:443: read: connection reset by peer
+   - GET Get "https://tomato.anasahamad.tech/api/orders/e67d51eb-9cff-4540-a5f2-4475a3f54d09": read tcp 192.168.29.200:40442->104.21.6.193:443: read: connection reset by peer
+   - GET Get "https://tomato.anasahamad.tech/api/riders/44adc8f4-9e87-4659-a7fd-ef39f2e128e8/offers": read tcp 192.168.29.200:40442->104.21.6.193:443: read: connection reset by peer
+   - GET Get "https://tomato.anasahamad.tech/api/riders/e3d1b2c2-c088-4836-8422-ec0ad9535cba/offers": read tcp 192.168.29.200:40442->104.21.6.193:443: read: connection reset by peer
+   - POST Post "https://tomato.anasahamad.tech/api/riders/52d71c7e-9c9e-4fc0-a291-b545bac2cde2/location": read tcp 192.168.29.200:40442->104.21.6.193:443: read: connection reset by peer
