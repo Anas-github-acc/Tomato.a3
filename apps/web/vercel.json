@@ -18,5 +18,12 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://tomato-api.anasahamad.tech/api/:path*",
+      "permanent": false
+    }
   ]
 }
