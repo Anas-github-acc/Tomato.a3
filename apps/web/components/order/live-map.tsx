@@ -185,22 +185,27 @@ function RiderMarker() {
   );
 }
 
+// MapLibre's style spec doesn't accept oklch(), so we use hex equivalents
+// of the OKLCH tokens in globals.css.
+const TOMATO = "#e04526"; // oklch(0.667 0.2 29)
+const WARM_FG = "#f3ede0"; // oklch(0.957 0.008 70)
+
 const ROUTE_PAINT_DIM: LineLayerSpecification["paint"] = {
-  "line-color": "oklch(0.957 0.008 70)",
+  "line-color": WARM_FG,
   "line-opacity": 0.18,
   "line-width": 3,
   "line-dasharray": [1.5, 2.5],
 };
 
 const TRAVELED_PAINT_GLOW: LineLayerSpecification["paint"] = {
-  "line-color": "oklch(0.667 0.2 29)",
+  "line-color": TOMATO,
   "line-opacity": 0.35,
   "line-width": 10,
   "line-blur": 6,
 };
 
 const TRAVELED_PAINT: LineLayerSpecification["paint"] = {
-  "line-color": "oklch(0.667 0.2 29)",
+  "line-color": TOMATO,
   "line-opacity": 1,
   "line-width": 4,
 };

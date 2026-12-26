@@ -170,13 +170,16 @@ function RiderPin() {
   );
 }
 
+// MapLibre's style spec doesn't accept oklch(), so we use hex.
+const TOMATO = "#e04526"; // oklch(0.667 0.2 29)
+
 const LEG_PAINT: LineLayerSpecification["paint"] = {
-  "line-color": "oklch(0.667 0.2 29)",
+  "line-color": TOMATO,
   "line-opacity": 1,
   "line-width": 4,
 };
 const LEG_GLOW: LineLayerSpecification["paint"] = {
-  "line-color": "oklch(0.667 0.2 29)",
+  "line-color": TOMATO,
   "line-opacity": 0.3,
   "line-width": 10,
   "line-blur": 6,
