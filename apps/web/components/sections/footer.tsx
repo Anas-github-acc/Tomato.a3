@@ -1,15 +1,20 @@
 import { execSync } from "node:child_process";
 import Link from "next/link";
-import { Activity, GitCommitHorizontal, Tag } from "lucide-react";
-import { Discord, GitHub, LinkedIn, XLogo } from "@/components/brand/social";
+import { GitCommitHorizontal, Tag } from "lucide-react";
+import { GitHub, LinkedIn, XLogo } from "@/components/brand/social";
+import { fileUrl, REPO_URL, REPORT_URL } from "@/lib/github";
 
 const COLUMNS: [string, [string, string][]][] = [
-  ["Product", [["Dashboard", "#platform"], ["Rider app", "/rider"], ["Live tracking", "/order/demo"], ["Routing", "#platform"], ["Payouts", "#platform"], ["Dispatch API", "#api"], ["Extensions", "#api"], ["Headless", "#platform"]]],
-  ["Resources", [["Made-to-Measure Dispatch", "#pricing"], ["Composable Delivery", "#api"], ["Headless Dispatch", "#api"], ["Dispatch as Code", "#api"], ["Multi-city Operations", "#platform"], ["Franchises", "#case-studies"], ["Marketplace", "#platform"], ["Case Studies", "#case-studies"], ["Partners", "#community"]]],
-  ["Developers", [["API Documentation", "#api"], ["Status Page", "#"], ["Open source", "#community"], ["Community: Discord", "#community"], ["Tech Blog", "#manifesto"]]],
-  ["Comparisons", [["Open Source Dispatch", "#community"], ["Managed Dispatch Hosting", "#pricing"], ["In-house vs Tomato", "#pricing"], ["Aggregators vs Tomato", "#pricing"]]],
-  ["Company", [["Contact us", "/signup"], ["Careers", "#community"], ["Blog", "#manifesto"]]],
+  ["Platform", [["Dispatch", "#platform"], ["Live Tracking", "/order/demo"], ["Riders", "/rider"], ["API", "#api"]]],
+  ["Developers", [["Repository", REPO_URL], ["Docs", fileUrl("README.md")], ["Issues", `${REPO_URL}/issues`], ["OpenAPI", fileUrl("apps/api/docs/openapi.yaml")]]],
+  ["Project", [["Hackathon build", REPO_URL], ["Changelog", `${REPO_URL}/commits/main`], ["Benchmark report", REPORT_URL]]],
 ];
+
+const SOCIAL = [
+  ["GitHub", GitHub, REPO_URL],
+  ["X (no account yet)", XLogo, "#"],
+  ["LinkedIn (no page yet)", LinkedIn, "#"],
+] as const;
 
 const sha = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? execSync("git rev-parse --short HEAD").toString().trim();
 
@@ -31,7 +36,7 @@ export function Footer() {
             </div>
           ))}
           <ul className="ml-auto space-y-4 font-mono text-sm font-medium">
-            {[[Tag, "v0.1 build"], [GitCommitHorizontal, sha], [Activity, "status.tomato.dev"]].map(([Icon, label]) => {
+            {[[Tag, "v0.1 build"], [GitCommitHorizontal, sha]].map(([Icon, label]) => {
               const Mark = Icon as typeof Tag;
               return (
                 <li key={label as string} className="flex items-center gap-2">
@@ -45,15 +50,12 @@ export function Footer() {
           </ul>
         </div>
         <div className="mt-20 flex flex-wrap items-center justify-between gap-6">
-          <ul className="text-footer-link flex flex-wrap gap-4">
-            <li>Manage Cookies Settings</li>
-            <li>© Copyright 2026 Tomato Labs</li>
-            <li>Terms of use</li>
-            <li>Privacy policy</li>
-          </ul>
+          <p className="text-footer-link">© 2026 Tomato.a3</p>
           <ul className="flex gap-6 text-gray-500" aria-label="Social">
-            {[GitHub, Discord, XLogo, LinkedIn].map((Icon, i) => (
-              <li key={i}><Icon className="size-6" /></li>
+            {SOCIAL.map(([label, Icon, href]) => (
+              <li key={label}>
+                <a href={href} aria-label={label} className="hover:text-ink"><Icon className="size-6" /></a>
+              </li>
             ))}
           </ul>
         </div>

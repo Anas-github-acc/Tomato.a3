@@ -61,7 +61,7 @@ export const STATUS_ORDER: OrderStatus[] = [
 export const STATUS_LABELS: Record<OrderStatus, string> = {
   placed: "Placed",
   paid: "Paid",
-  dispatched: "Dispatched",
+  dispatched: "Rider assigned",
   picked_up: "Picked up",
   on_the_way: "On the way",
   arriving: "Arriving",
@@ -70,12 +70,12 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
 };
 
 export const STATUS_HINTS: Record<OrderStatus, string> = {
-  placed: "Idempotency-Key accepted",
-  paid: "Signed webhook validated",
-  dispatched: "H3 ring 2 · nearest rider",
-  picked_up: "Rider has the bag",
-  on_the_way: "GPS streaming via SSE",
-  arriving: "Rider within 1 block",
-  delivered: "Offer closed · streams acked",
-  cancelled: "Order was cancelled",
+  placed: "We've got your order",
+  paid: "Payment confirmed",
+  dispatched: "A nearby rider is heading to the kitchen",
+  picked_up: "Your rider has your food",
+  on_the_way: "Follow your rider live on the map",
+  arriving: "Almost at your door",
+  delivered: "Enjoy your meal",
+  cancelled: "This order was cancelled",
 };

@@ -2,49 +2,33 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Flag } from "lucide-react";
 import { Cell, Grid } from "@/components/layout/grid";
-import { Scooter } from "@/components/brand/scooter";
-import { Restaurant } from "@/components/brand/restaurant";
+import { BlackBox } from "@/components/brand/tarot/iii";
+import { CagedBird } from "@/components/brand/tarot/iv";
+import { LoneRider } from "@/components/brand/tarot/v";
+import { TomatoCall } from "@/components/brand/tarot/x";
+import { TomatoEngraving } from "@/components/brand/tomato-engraving";
+import { REPO_URL } from "@/lib/github";
+
+const ART = { x: 24, y: 50, width: 190, height: 230, className: "text-ink" };
 
 const CARDS = [
   {
     numeral: "III",
-    title: ["You love black-box", "dispatch"],
-    back: "Who needs to know why a rider was sent across town? Your support team can just say “the algorithm” with confidence. Customers adore that.",
-    art: (
-      <>
-        <path d="M60 130l59-30 59 30v70l-59 32-59-32z" fill="#161819" />
-        <path d="M60 130l59 32 59-32M119 162v70" stroke="#fffef8" />
-        <text x="119" y="86" textAnchor="middle" fontSize="52" className="font-graduate" fill="#161819" stroke="none">?</text>
-        <Scooter x="78" y="232" width="82" height="55" />
-      </>
-    ),
+    title: ["You love", "black boxes"],
+    back: "Some teams prefer software they can't see inside. That's fine. We're not that.",
+    art: <BlackBox {...ART} />,
   },
   {
     numeral: "IV",
-    title: ["You love locked-in", "SaaS"],
-    back: "Who doesn’t!? Well, we don’t. Tomato is for those who like their data exportable, their contracts short and their escape hatch wide open.",
-    art: (
-      <>
-        <path d="M88 150v-32a31 31 0 0 1 62 0v32" strokeWidth="10" />
-        <rect x="66" y="148" width="106" height="92" rx="12" fill="#161819" />
-        <circle cx="119" cy="186" r="11" fill="#fde68a" />
-        <path d="M119 192v24" stroke="#fde68a" strokeWidth="7" />
-        <path d="M40 262q20-12 40 0t40 0 40 0 40 0M54 276q20-12 40 0t40 0 40 0" />
-      </>
-    ),
+    title: ["You love vendor", "lock-in"],
+    back: "If being stuck with one provider's roadmap feels good, you'll have a rough time here. The code is public and runs on your own accounts.",
+    art: <CagedBird {...ART} />,
   },
   {
     numeral: "V",
-    title: ["Prefer to", "go alone"],
-    back: "You can. We’re open source. But if you want a crew that has ridden through match nights and monsoon Fridays, we’re on call. No hype.",
-    art: (
-      <>
-        <Restaurant x="62" y="54" width="114" height="114" />
-        <path d="M34 190h170M34 200h170" />
-        <Scooter x="56" y="196" width="126" height="84" />
-        <path d="M34 280h170" />
-      </>
-    ),
+    title: ["You want to build", "it from scratch"],
+    back: "Totally doable. H3 indexing, Redis Streams queues, live tracking over SSE: all open tools. You'd just be rebuilding what's already in the repo.",
+    art: <LoneRider {...ART} />,
   },
 ];
 
@@ -65,7 +49,7 @@ export function TarotCards() {
             not for everyone
           </h2>
           <p className="text-lead mt-10">
-            Tomato is an <Link href="#community" className="underline underline-offset-4">open source dispatch backend</Link> for teams that want control and flexibility. More freedom, more power… and yes, a bit more responsibility and commitment. We might not be for you if:
+            Tomato is a <Link href="#community" className="underline underline-offset-4">delivery backend with public code</Link> for teams that want control and flexibility. More freedom, more power… and yes, a bit more responsibility and commitment. We might not be for you if:
           </p>
         </Cell>
 
@@ -82,26 +66,24 @@ export function TarotCards() {
                     ))}
                   </Face>
                   <div className={`${FACE} flex [transform:rotateY(180deg)] flex-col items-center justify-center border-2 border-black bg-ink p-6 text-center`}>
-                    <h3 className="font-graduate text-2xl leading-[30px] font-bold text-white">{card.title.join(" ")}</h3>
-                    <p className="mt-4 font-mono text-sm leading-[17.5px] font-medium text-light-grey">{card.back}</p>
+                    <h3 className="font-graduate text-xl leading-[26px] font-bold text-white">{card.title.join(" ")}</h3>
+                    <p className="mt-4 font-mono text-xs leading-4 font-medium text-light-grey">{card.back}</p>
                   </div>
                 </div>
               </li>
             ))}
             <li className="relative h-[357px] w-[238px] shrink-0 snap-start">
               <Face numeral="X" className="absolute inset-0 rounded-2xl opacity-[.98] hover:opacity-100">
-                <path d="M84 78v24M72 90h24M150 66v14M143 73h14M119 100v36M101 118h36" />
-                <Scooter x="67" y="126" width="104" height="70" />
-                <path d="M66 204q53 14 106 0M82 214q37 8 74 0" />
-                {["But in case, you know,", "you do care about some", "of those things"].map((line, i) => (
-                  <text key={line} x="119" y={236 + i * 21} textAnchor="middle" fontSize="14" fontWeight="700" fill="#161819" stroke="none">{line}</text>
+                <TomatoCall x={24} y={50} width={190} height={180} className="text-ink" />
+                {["We think you're", "in the right place"].map((line, i) => (
+                  <text key={line} x="119" y={250 + i * 21} textAnchor="middle" fontSize="14" fontWeight="700" fill="#161819" stroke="none">{line}</text>
                 ))}
               </Face>
-              <Link href="/signup" className="btn btn-primary absolute bottom-9 left-1/2 !h-[37px] w-[124px] -translate-x-1/2">Give us a call</Link>
+              <a href={REPO_URL} target="_blank" rel="noreferrer" className="btn btn-primary absolute bottom-9 left-1/2 !h-[37px] -translate-x-1/2 whitespace-nowrap">Browse the repo</a>
             </li>
           </ul>
         </Cell>
-        <TomatoArt />
+        <TomatoEngraving className="pointer-events-none absolute bottom-[-120px] left-[-12.5%] z-20 hidden w-[50%] max-w-[660px] text-ink md:block" />
       </Grid>
     </div>
   );
@@ -117,32 +99,6 @@ function Face({ numeral, className, children }: { numeral: string; className: st
       <path d="M99 13h52l-12 28H87z" fill="#fffef8" />
       <text x="119" y="33" textAnchor="middle" fontSize="17" fontWeight="700" className="font-graduate" fill="#161819" stroke="none">{numeral}</text>
       {children}
-    </svg>
-  );
-}
-
-/** Engraved tomato rising over a yellow sun, bleeding off the left edge. */
-function TomatoArt() {
-  return (
-    <svg viewBox="0 0 820 576" aria-hidden className="pointer-events-none absolute bottom-[-120px] left-[-12.5%] z-20 hidden w-[50%] max-w-[660px] text-ink md:block">
-      <circle cx="350" cy="470" r="92" className="fill-yellow" />
-      <clipPath id="tomato-body">
-        <path d="M210 190C90 170 0 250 10 360s100 170 200 148c100 22 206-30 214-142s-92-196-214-176z" />
-      </clipPath>
-      <g clipPath="url(#tomato-body)">
-        <rect width="440" height="576" fill="currentColor" />
-        <g fill="none" stroke="#fffef8" strokeLinecap="round">
-          {Array.from({ length: 22 }, (_, i) => (
-            <path key={i} d={`M${210} 196C${-60 + i * 26} 230 ${-60 + i * 26} 470 210 506`} strokeWidth={1 + (i % 3) * 0.6} strokeDasharray={`${60 + i * 7} 14 ${20 + i} 10`} />
-          ))}
-        </g>
-      </g>
-      <path d="M212 196l-70-34 56-4-22-50 42 32 12-56 14 54 46-30-24 48 62 4-70 36-22-14z" fill="currentColor" stroke="#fffef8" strokeWidth="3" />
-      <g fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round">
-        {Array.from({ length: 9 }, (_, i) => (
-          <path key={i} d={`M${20 + i * 17} ${490 + i * 9}h${520 - i * 46}`} strokeDasharray="150 12 60 8 24 8" />
-        ))}
-      </g>
     </svg>
   );
 }

@@ -1,23 +1,30 @@
 import { Cell, Grid } from "@/components/layout/grid";
-import { Discord } from "@/components/brand/social";
+import { GitHub } from "@/components/brand/social";
+import { getRepoStats, REPO_URL } from "@/lib/github";
 
-export function Community() {
+export async function Community() {
+  const repo = await getRepoStats();
+
   return (
     <Grid id="community">
       <Cell col={2} className="flex flex-col items-center gap-8 px-8 py-32 text-center">
         <h2 className="text-h2">
-          Join our
+          See the code,
           <br />
-          open source
-          <br />
-          community
+          run it yourself.
         </h2>
         <p className="text-lead !text-ink">
-          With over <b>2.3k stars on GitHub</b>, Tomato is a growing open source dispatch platform.
+          The engine, the web app and the infrastructure are all in one public repo.
+          {repo && (
+            <>
+              {" "}
+              <b>{repo.stars} {repo.stars === 1 ? "star" : "stars"}</b> on GitHub{repo.stars === 0 ? " so far. Be the first." : "."}
+            </>
+          )}
         </p>
-        <a href="#community" className="btn btn-primary">
-          <Discord className="size-4" />
-          Join Discord
+        <a href={REPO_URL} target="_blank" rel="noreferrer" className="btn btn-primary">
+          <GitHub className="size-4" />
+          Star on GitHub
         </a>
       </Cell>
     </Grid>

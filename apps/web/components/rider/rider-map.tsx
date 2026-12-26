@@ -15,6 +15,7 @@ const MAP_STYLE =
 
 interface Props {
   riderCoord: LngLat;
+  route?: LngLat[] | null;
   restaurant?: { name: string; coord: LngLat } | null;
   customer?: { address: string; coord: LngLat } | null;
   heading?: number;
@@ -24,11 +25,7 @@ export function RiderMap(props: Props) {
   const mapRef = useRef<MapRef | null>(null);
 
   const legData = useMemo(() => {
-    const points: LngLat[] = [];
-    if (props.restaurant) points.push(props.restaurant.coord);
-    points.push(props.riderCoord);
-    if (props.customer) points.push(props.customer.coord);
-    if (points.length < 2) return null;
+    if (!props.route) return null;
     return {
       type: "FeatureCollection" as const,
       features: [
@@ -37,19 +34,18 @@ export function RiderMap(props: Props) {
           properties: {},
           geometry: {
             type: "LineString" as const,
-            coordinates: points,
+            coordinates: props.route,
           },
         },
       ],
     };
-  }, [props.riderCoord, props.restaurant, props.customer]);
+  }, [props.route]);
 
-  const fitPoints = useMemo(() => {
-    const pts: LngLat[] = [props.riderCoord];
-    if (props.restaurant) pts.push(props.restaurant.coord);
-    if (props.customer) pts.push(props.customer.coord);
-    return pts;
-  }, [props.riderCoord, props.restaurant, props.customer]);
+  // Fit the whole route while delivering, otherwise follow the rider.
+  const fitPoints = useMemo(
+    () => props.route ?? [props.riderCoord],
+    [props.route, props.riderCoord],
+  );
 
   useEffect(() => {
     const m = mapRef.current?.getMap();

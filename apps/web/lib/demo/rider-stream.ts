@@ -4,6 +4,7 @@ import type {
   DispatchOffer,
   RiderStats,
 } from "@/lib/types/rider";
+import { lineLength, pointAtDistance, routeViaStreets } from "@/lib/route";
 
 const RIDER_HOME: LngLat = [-122.4217, 37.7620];
 
@@ -133,6 +134,18 @@ export function runDelivery(
   let cancelled = false;
   let last: ActiveDelivery | null = null;
 
+  // Straight legs until the street routes resolve.
+  let pickup: LngLat[] = [RIDER_HOME, offer.restaurant.coord];
+  let dropoff: LngLat[] = [offer.restaurant.coord, offer.dropoff.coord];
+  let route = [...pickup, ...dropoff];
+  void Promise.all([routeViaStreets(pickup), routeViaStreets(dropoff)]).then(
+    ([a, b]) => {
+      pickup = a;
+      dropoff = b;
+      route = [...a, ...b];
+    },
+  );
+
   const tick = () => {
     if (cancelled) return;
     const elapsed = (performance.now() - start) / 1000;
@@ -143,7 +156,12 @@ export function runDelivery(
     );
     const phase = PHASES[phaseIndex];
     const etaSeconds = Math.max(0, Math.round((1 - t) * (totalSeconds - 5)));
+    // First quarter rides to pickup, second waits there, the rest drops off.
+    const leg = t < 0.5 ? pickup : dropoff;
+    const legT = t < 0.5 ? Math.min(1, t * 4) : (t - 0.5) * 2;
     last = {
+      riderCoord: pointAtDistance(leg, legT * lineLength(leg)),
+      route,
       orderId: offer.orderId,
       phase,
       restaurant: {

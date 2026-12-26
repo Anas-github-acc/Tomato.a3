@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import Link from "next/link";
 import { ArrowRight, Loader2, Mail } from "lucide-react";
 
 export type AuthField = "name" | "email" | "password";
@@ -85,38 +84,7 @@ export function AuthForm({ mode, fields, submitLabel, afterSubmit }: Props) {
           hint={
             mode === "signup" ? "At least 8 characters" : undefined
           }
-          trailing={
-            mode === "signin" ? (
-              <Link
-                href="/forgot"
-                className="text-[11px] text-muted-foreground hover:text-foreground"
-              >
-                Forgot?
-              </Link>
-            ) : null
-          }
         />
-      )}
-
-      {mode === "signup" && (
-        <label className="flex items-start gap-2 text-xs text-muted-foreground">
-          <input
-            type="checkbox"
-            required
-            className="mt-0.5 h-3.5 w-3.5 rounded border-border bg-background accent-primary"
-          />
-          <span>
-            I agree to the{" "}
-            <Link href="/terms" className="underline underline-offset-2 hover:text-foreground">
-              terms
-            </Link>{" "}
-            and{" "}
-            <Link href="/privacy" className="underline underline-offset-2 hover:text-foreground">
-              privacy policy
-            </Link>
-            .
-          </span>
-        </label>
       )}
 
       <button
@@ -166,7 +134,6 @@ function Field({
   required,
   minLength,
   hint,
-  trailing,
 }: {
   id: string;
   label: string;
@@ -176,7 +143,6 @@ function Field({
   required?: boolean;
   minLength?: number;
   hint?: string;
-  trailing?: ReactNode;
 }) {
   return (
     <div className="space-y-1.5">
@@ -187,7 +153,6 @@ function Field({
         >
           {label}
         </label>
-        {trailing}
       </div>
       <input
         id={id}

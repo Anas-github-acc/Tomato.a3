@@ -19,7 +19,7 @@ export default function SignupPage() {
             <span className="italic text-foreground">food.</span>
           </>
         }
-        subtitle="One account for the customer app, the rider app, and the operator console."
+        subtitle="Order food and follow it to your door, or sign up to ride."
         footerPrompt="Already have one?"
         footerLinkText="Sign in"
         footerLinkHref="/login"

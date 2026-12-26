@@ -4,20 +4,14 @@ import type {
   OrderSnapshot,
   OrderStatus,
 } from "@/lib/types/order";
+import { lineLength, pointAtDistance, routeViaStreets } from "@/lib/route";
 
-// Hand-drawn route through SF Mission, chosen for recognizability.
-const ROUTE: LngLat[] = [
-  [-122.4192, 37.7606], // restaurant: 16th & Mission
-  [-122.4198, 37.7612],
-  [-122.4207, 37.7619],
-  [-122.4219, 37.7625],
-  [-122.4232, 37.7631],
-  [-122.4241, 37.7636],
-  [-122.4248, 37.7643],
-  [-122.4252, 37.7651], // customer: Castro & 18th
-];
+const RESTAURANT: LngLat = [-122.4267, 37.7762]; // Hayes Valley
+const CUSTOMER: LngLat = [-122.4175, 37.8018]; // 1234 Lombard St
+// Straight placeholder until the street route resolves.
+const STRAIGHT: LngLat[] = [RESTAURANT, CUSTOMER];
+const SCOOTER_METERS_PER_SECOND = 5;
 
-const ETA_START_SECONDS = 14 * 60;
 const CYCLE_SECONDS = 50;
 
 const BASE_SNAPSHOT: Omit<
@@ -27,16 +21,16 @@ const BASE_SNAPSHOT: Omit<
   id: "A7F3-21",
   placedAt: new Date(Date.now() - 6 * 60_000).toISOString(),
   rider: { id: "r_87", name: "Marcos", rating: 4.92, mode: "scooter" },
-  restaurant: { name: "Taquería Vallarta", coord: ROUTE[0] },
+  restaurant: { name: "Souvla", coord: RESTAURANT },
   customer: {
-    address: "4127 Castro St · Apt 3",
-    coord: ROUTE[ROUTE.length - 1],
+    address: "1234 Lombard St · Apt 3",
+    coord: CUSTOMER,
   },
-  route: ROUTE,
+  route: STRAIGHT,
   items: [
-    { name: "Carnitas burrito", qty: 1, price: 1399 },
-    { name: "Street tacos (3)", qty: 1, price: 999 },
-    { name: "Horchata", qty: 2, price: 399 },
+    { name: "Chicken pita", qty: 1, price: 1399 },
+    { name: "Greek fries", qty: 1, price: 999 },
+    { name: "Frozen Greek yogurt", qty: 2, price: 399 },
   ],
   subtotalCents: 3196,
   feeCents: 299,
@@ -48,8 +42,8 @@ export function makeInitialSnapshot(id: string): OrderSnapshot {
     ...BASE_SNAPSHOT,
     id,
     status: "placed",
-    etaSeconds: ETA_START_SECONDS,
-    riderCoord: ROUTE[0],
+    etaSeconds: etaFor(lineLength(STRAIGHT)),
+    riderCoord: RESTAURANT,
     routeProgress: 0,
     events: [
       {
@@ -62,16 +56,8 @@ export function makeInitialSnapshot(id: string): OrderSnapshot {
   };
 }
 
-function interpolate(route: LngLat[], t: number): LngLat {
-  if (t <= 0) return route[0];
-  if (t >= 1) return route[route.length - 1];
-  const segments = route.length - 1;
-  const scaled = t * segments;
-  const i = Math.floor(scaled);
-  const frac = scaled - i;
-  const a = route[i];
-  const b = route[i + 1];
-  return [a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac];
+function etaFor(meters: number): number {
+  return Math.round(meters / SCOOTER_METERS_PER_SECOND);
 }
 
 function statusForProgress(t: number): OrderStatus {
@@ -101,13 +87,19 @@ export function subscribeDemoOrder(
     },
   ];
   let lastStatus: OrderStatus = "placed";
+  let route = STRAIGHT;
+  let length = lineLength(route);
+  void routeViaStreets(STRAIGHT).then((r) => {
+    route = r;
+    length = lineLength(r);
+  });
 
   const tick = () => {
     const elapsed = ((performance.now() - start) / 1000) % CYCLE_SECONDS;
     const t = elapsed / CYCLE_SECONDS;
     const status = statusForProgress(t);
-    const coord = interpolate(ROUTE, t);
-    const etaSeconds = Math.max(0, Math.round((1 - t) * ETA_START_SECONDS));
+    const coord = pointAtDistance(route, t * length);
+    const etaSeconds = etaFor((1 - t) * length);
 
     if (status !== lastStatus) {
       baseEvents.push({
@@ -122,6 +114,7 @@ export function subscribeDemoOrder(
       ...BASE_SNAPSHOT,
       id,
       status,
+      route,
       riderCoord: coord,
       routeProgress: t,
       etaSeconds,

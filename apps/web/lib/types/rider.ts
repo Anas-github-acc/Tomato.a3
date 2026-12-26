@@ -29,6 +29,8 @@ export interface ActiveDelivery {
   customer: { address: string; coord: LngLat };
   payoutCents: number;
   nextStopEtaSeconds: number;
+  riderCoord: LngLat;
+  route: LngLat[];
 }
 
 export interface RiderStats {

@@ -1,4 +1,4 @@
-const STACK = ["TS", "Go", "PG", "Redis", "H3", "SSE", "Py", "Node", "gRPC", "SQL"];
+const STACK = ["TS", "Go", "PG", "Redis", "H3", "SSE", "Next", "React", "AWS", "SQL"];
 
 /** Grayscale 5x2 stack marks. */
 export function TechGrid() {

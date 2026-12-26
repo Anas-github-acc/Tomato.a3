@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import Map, {
   Marker,
   Source,
@@ -9,6 +9,7 @@ import Map, {
   type LineLayerSpecification,
 } from "react-map-gl/maplibre";
 import type { LngLat } from "@/lib/types/order";
+import { lineLength, sliceLine } from "@/lib/route";
 
 const MAP_STYLE = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
 
@@ -43,7 +44,10 @@ export function LiveMap(props: Props) {
 
   // Traveled portion (solid, from start to rider).
   const traveledData = useMemo(() => {
-    const travel = sliceRoute(props.route, 0, props.routeProgress);
+    const travel = sliceLine(
+      props.route,
+      props.routeProgress * lineLength(props.route),
+    );
     return {
       type: "FeatureCollection" as const,
       features: [
@@ -59,13 +63,13 @@ export function LiveMap(props: Props) {
     };
   }, [props.route, props.routeProgress]);
 
-  // Fit camera to route on first load.
-  useEffect(() => {
-    const m = mapRef.current?.getMap();
-    if (!m) return;
-    const bounds = boundsFromRoute(props.route);
-    m.fitBounds(bounds, { padding: 80, duration: 0 });
+  // Fit camera to the route when it changes and once the map has loaded.
+  const fitRoute = useCallback(() => {
+    mapRef.current
+      ?.getMap()
+      .fitBounds(boundsFromRoute(props.route), { padding: 80, duration: 0 });
   }, [props.route]);
+  useEffect(fitRoute, [fitRoute]);
 
   // Center of route for initial view (overridden by fitBounds above).
   const center = useMemo(() => {
@@ -77,6 +81,7 @@ export function LiveMap(props: Props) {
     <div className="relative h-full w-full">
       <Map
         ref={mapRef}
+        onLoad={fitRoute}
         mapStyle={MAP_STYLE}
         initialViewState={{ ...center, zoom: 14 }}
         style={{ width: "100%", height: "100%" }}
@@ -217,22 +222,4 @@ function boundsFromRoute(route: LngLat[]): [[number, number], [number, number]] 
     [minLng, minLat],
     [maxLng, maxLat],
   ];
-}
-
-function sliceRoute(route: LngLat[], from: number, to: number): LngLat[] {
-  if (to <= 0) return [route[0]];
-  if (to >= 1) return route.slice();
-  const total = route.length - 1;
-  const endScaled = to * total;
-  const endIndex = Math.floor(endScaled);
-  const endFrac = endScaled - endIndex;
-  const out: LngLat[] = [];
-  const startIndex = Math.max(0, Math.floor(from * total));
-  for (let i = startIndex; i <= endIndex; i++) out.push(route[i]);
-  const a = route[endIndex];
-  const b = route[endIndex + 1];
-  if (b) {
-    out.push([a[0] + (b[0] - a[0]) * endFrac, a[1] + (b[1] - a[1]) * endFrac]);
-  }
-  return out;
 }

@@ -71,22 +71,7 @@ export function RiderView() {
       o,
       (d) => {
         setDelivery(d);
-        // move rider along the virtual leg
-        const from =
-          d.phase === "to_restaurant" || d.phase === "at_restaurant"
-            ? riderHome()
-            : d.restaurant.coord;
-        const to =
-          d.phase === "to_restaurant" || d.phase === "at_restaurant"
-            ? d.restaurant.coord
-            : d.customer.coord;
-        // approximate 0..1 within the phase
-        const phaseT = 1 - d.nextStopEtaSeconds / 40;
-        const t = Math.max(0, Math.min(1, phaseT));
-        setRiderCoord([
-          from[0] + (to[0] - from[0]) * t,
-          from[1] + (to[1] - from[1]) * t,
-        ]);
+        setRiderCoord(d.riderCoord);
       },
       (d) => {
         // Delivery complete
@@ -113,6 +98,7 @@ export function RiderView() {
       <div className="relative flex-1">
         <RiderMap
           riderCoord={riderCoord}
+          route={delivery?.route ?? null}
           restaurant={delivery?.restaurant ?? null}
           customer={delivery?.customer ?? null}
         />

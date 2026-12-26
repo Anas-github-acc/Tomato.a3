@@ -1,4 +1,5 @@
 import type { LngLat, OrderSnapshot, OrderStatus } from "@/lib/types/order";
+import { routeViaStreets } from "@/lib/route";
 import { makeInitialSnapshot, subscribeDemoOrder } from "@/lib/demo/order-stream";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -36,6 +37,13 @@ export function subscribeOrder(
   }
 
   const push = () => onSnapshot({ ...snapshot });
+
+  if (snapshot.route.length <= 2) {
+    void routeViaStreets(snapshot.route).then((route) => {
+      snapshot = { ...snapshot, route };
+      if (gotFirst && !cancelled) push();
+    });
+  }
 
   es.addEventListener("snapshot", (ev) => {
     gotFirst = true;

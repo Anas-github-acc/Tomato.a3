@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Send, Sparkles, X } from "lucide-react";
-import type { OrderSnapshot } from "@/lib/types/order";
+import { STATUS_LABELS, type OrderSnapshot } from "@/lib/types/order";
 
 interface Props {
   open: boolean;
@@ -13,13 +13,12 @@ interface Props {
 interface Msg {
   role: "user" | "assistant";
   text: string;
-  tools?: string[];
 }
 
 const SUGGESTIONS = [
   "Where is my order?",
   "Can I change the delivery address?",
-  "The rider is late — what's happening?",
+  "My food is late. What's happening?",
 ];
 
 export function SupportSheet({ open, onClose, order }: Props) {
@@ -27,8 +26,7 @@ export function SupportSheet({ open, onClose, order }: Props) {
     {
       role: "assistant",
       text:
-        "Hi, I'm looking at your order in real time. What can I help with?",
-      tools: [`orders.get(${order.id})`],
+        "Hi! This is a demo helper for your sample order. What would you like to know?",
     },
   ]);
   const [draft, setDraft] = useState("");
@@ -44,7 +42,7 @@ export function SupportSheet({ open, onClose, order }: Props) {
     setMessages((m) => [...m, { role: "user", text }]);
     setDraft("");
     setPending(true);
-    // Local reply simulator — real wiring calls /api/support/ask later.
+    // Demo replies, built only from the order shown on screen.
     setTimeout(() => {
       setMessages((m) => [...m, draftReply(text, order)]);
       setPending(false);
@@ -70,7 +68,7 @@ export function SupportSheet({ open, onClose, order }: Props) {
             <Sparkles className="h-4 w-4 text-foreground" />
             <span className="text-sm font-medium">Support · AI</span>
             <span className="rounded border border-border px-1.5 py-[1px] font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-              grounded
+              demo
             </span>
           </div>
           <button
@@ -149,19 +147,6 @@ function MessageBubble({ msg }: { msg: Msg }) {
         <div className="rounded-lg rounded-bl-sm border border-border bg-background/60 px-3 py-2 text-sm text-foreground">
           {msg.text}
         </div>
-        {msg.tools && msg.tools.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {msg.tools.map((t) => (
-              <span
-                key={t}
-                className="inline-flex items-center gap-1 rounded border border-border bg-background/40 px-1.5 py-[2px] font-mono text-[10px] text-muted-foreground"
-              >
-                <span className="h-1 w-1 rounded-full bg-warm" />
-                {t}
-              </span>
-            ))}
-          </div>
-        )}
       </div>
     </div>
   );
@@ -180,30 +165,15 @@ function TypingDots() {
 function draftReply(text: string, order: OrderSnapshot): Msg {
   const lower = text.toLowerCase();
   const mins = Math.floor(order.etaSeconds / 60);
+  const status = STATUS_LABELS[order.status].toLowerCase();
   if (lower.includes("where")) {
-    return {
-      role: "assistant",
-      text: `Your rider ${order.rider.name} is currently on the way and about ${mins} minutes from ${order.customer.address}. The order is in state "${order.status}".`,
-      tools: [`orders.get(${order.id})`, `riders.location(${order.rider.id})`],
-    };
+    return { role: "assistant", text: `Your order is "${status}". ${order.rider.name} is about ${mins} minutes from ${order.customer.address}.` };
   }
   if (lower.includes("address") || lower.includes("change")) {
-    return {
-      role: "assistant",
-      text: `Delivery is already ${order.status === "on_the_way" || order.status === "arriving" ? "in transit" : "being prepared"}. I can only change the address if the rider hasn't picked up yet — this one has, so I'll ask them to call you.`,
-      tools: [`orders.get(${order.id})`, `orders.updatable(${order.id})`],
-    };
+    return { role: "assistant", text: "This demo can't change a delivery address. Your order stays as shown on the map." };
   }
   if (lower.includes("late") || lower.includes("delay")) {
-    return {
-      role: "assistant",
-      text: `I checked the dispatch log — the restaurant took 4 min longer than average to prepare. Current ETA is ${mins} min and the rider is on the fastest route.`,
-      tools: [`orders.timeline(${order.id})`, `dispatch.diagnostics(${order.id})`],
-    };
+    return { role: "assistant", text: `Sorry for the wait. Your order is "${status}" with about ${mins} minutes to go. This demo doesn't know why it's running late.` };
   }
-  return {
-    role: "assistant",
-    text: `I've read the latest state of order #${order.id}. For account or payment questions I'll hand off to a human — want me to do that?`,
-    tools: [`orders.get(${order.id})`],
-  };
+  return { role: "assistant", text: `Here's what I know: order #${order.id} is "${status}". This demo can't help with payments or account questions.` };
 }

@@ -9,10 +9,10 @@ import { Restaurant } from "@/components/brand/restaurant";
 import { House } from "@/components/brand/house";
 
 const TABS = [
-  ["Control everything in one place", Dashboard],
-  ["Build fast, integrate freely", BuildFast],
-  ["Grow without replatforming", Grow],
-  ["Own your stack, own your future", OwnStack],
+  ["Dispatch engine", Engine],
+  ["Build on open specs", BuildFast],
+  ["Scale from one city", Grow],
+  ["Own your stack", OwnStack],
 ] as const;
 
 export function FeatureTabs() {
@@ -33,7 +33,7 @@ export function FeatureTabs() {
           <h2 className="text-h2 mt-4 pb-6">
             Built for kitchens,
             <br />
-            loved by dispatchers
+            riders and eaters
           </h2>
           <ul role="tablist" className="mt-10">
             {TABS.map(([label], i) => (
@@ -62,29 +62,21 @@ export function FeatureTabs() {
   );
 }
 
-function Dashboard() {
+function Engine() {
   const rows = [
-    ["#4821", "Saffron & Co", "A. Khan", "4 min", "En route"],
-    ["#4820", "Crust Club", "R. Patel", "9 min", "Picked up"],
-    ["#4819", "Biryani Bros", "M. Lee", "12 min", "Matching"],
-    ["#4818", "Wok/Express", "S. Ali", "2 min", "En route"],
-    ["#4817", "Rollhouse", "J. Roy", "6 min", "Picked up"],
+    ["Orders created", "300 / 300"],
+    ["Delivered at cutoff", "274"],
+    ["Double-assignments", "0"],
+    ["Riders over capacity", "0"],
+    ["Request errors", "0"],
+    ["Average time to assign", "18.6 s"],
   ];
   return (
     <>
-      <div className="grid h-[466px] grid-cols-[130px_minmax(0,1fr)] overflow-hidden text-[10px] text-ink [mask-image:linear-gradient(to_bottom,#000_50%,transparent)]" aria-label="Tomato dispatch dashboard preview">
-        <ul className="hidden space-y-4 border-r border-light-grey p-4 sm:block">
-          <li className="font-bold">Tomato Dashboard</li>
-          {["Home", "Orders", "Riders", "Kitchens", "Zones", "Payouts", "Webhooks", "Settings"].map((item) => (
-            <li key={item} className={item === "Orders" ? "-mx-2 rounded bg-dirty-cream px-2 py-1 font-semibold" : "text-dark-grey"}>{item}</li>
-          ))}
-        </ul>
-        <div className="col-span-2 m-3 overflow-hidden border border-light-grey bg-white sm:col-span-1">
-          <div className="flex items-center justify-between border-b border-light-grey p-3">
-            <span className="text-base font-semibold">Live dispatch</span>
-            <span className="rounded-[4px] bg-button px-3 py-1.5 text-white">Assign rider</span>
-          </div>
-          <svg viewBox="0 0 700 180" preserveAspectRatio="xMidYMid slice" className="h-[180px] w-full bg-cream" fill="none" stroke="currentColor">
+      <div className="h-[466px] overflow-hidden p-3 text-xs text-ink">
+        <div className="border border-light-grey bg-white">
+          <p className="border-b border-light-grey p-3 text-base font-semibold">300-order test run</p>
+          <svg viewBox="0 0 700 180" preserveAspectRatio="xMidYMid slice" aria-hidden className="h-[180px] w-full bg-cream" fill="none" stroke="currentColor">
             <g className="text-half-grey">
               {[30, 72, 118, 156].map((y) => <path key={y} d={`M0 ${y}L700 ${y - 22}`} />)}
               {[60, 150, 238, 330, 430, 520, 620].map((x) => <path key={x} d={`M${x} 0l34 180`} />)}
@@ -94,30 +86,26 @@ function Dashboard() {
             {[[90, 140], [588, 104], [160, 24], [352, 160]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="6" className="fill-yellow" />)}
             <circle cx="372" cy="50" r="8" className="fill-ink" />
           </svg>
-          <table className="w-full text-left">
-            <thead className="border-y border-light-grey text-dark-grey">
-              <tr>{["Order", "Kitchen", "Rider", "ETA", "Status"].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row[0]} className="border-b border-light-grey">
-                  {row.map((cell) => <td key={cell} className="px-3 py-2.5">{cell}</td>)}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <dl>
+            {rows.map(([label, value]) => (
+              <div key={label} className="flex justify-between border-t border-light-grey px-3 py-2.5">
+                <dt className="text-dark-grey">{label}</dt>
+                <dd className="font-mono">{value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </div>
       <DashedDivider />
       <div className="grid md:grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)]">
         <p className="text-mono-body p-8 text-ink">
-          <b>Not just APIs.</b> Together with a powerful API comes a fast, extensible dispatch dashboard built for humans.
+          <b>One Go service.</b> It takes the order, finds the riders nearby and keeps the customer posted. The web app is built with Next.js.
         </p>
         <span className="bg-light-grey" />
         <ul className="text-feature space-y-4 p-8">
-          <li><b>Batteries included.</b> Orders, riders, zones, payouts, …</li>
-          <li><b>Extensible.</b> Both API and Dashboard UI.</li>
-          <li><b>Efficient.</b> Even on Friday night.</li>
+          <li><b>Nearest rider first.</b> H3 hex cells narrow the search.</li>
+          <li><b>Queued.</b> Ready orders wait on a Redis Stream.</li>
+          <li><b>No doubles.</b> Postgres decides who wins an order.</li>
         </ul>
       </div>
       <EmptyRow />
@@ -134,13 +122,12 @@ function BuildFast() {
       </div>
       <div className="grid md:grid-cols-2 md:[&>*:nth-child(odd)]:border-r">
         {[
-          ["Automation.", "Automate your workflows end-to-end. Codify zones, payouts and dispatch rules, then version everything through commits."],
-          ["Modelling.", "Delivery needs precise, structured data. Define kitchens, riders and vehicles with custom attributes and metadata."],
-          ["Delegation.", "Extend or override default matching with synchronous callbacks and granular permissions."],
-          ["Observability.", "Trace every order with precision. Detect every routing slowdown and ship fixes fast with OpenTelemetry."],
-        ].map(([lead, text], i) => (
+          ["OpenAPI first.", "The HTTP surface is written down in one spec, served by the API itself with a docs page."],
+          ["Typed client.", "A TypeScript client is generated from the spec, and CI fails if the two drift apart."],
+          ["Signed payments.", "The payment webhook checks an HMAC signature and ignores replays."],
+          ["Roles built in.", "JWT auth keeps customers, riders and admins to their own actions."],
+        ].map(([lead, text]) => (
           <div key={lead} className="border-b border-light-grey px-12 py-14">
-            {i === 3 && <span className="mb-1 inline-block rounded-full bg-yellow px-2 py-0.5 text-[8px] font-bold ring-1 ring-amber-200 ring-inset">BETA</span>}
             <p className="text-feature"><b>{lead}</b> {text}</p>
           </div>
         ))}
@@ -152,8 +139,8 @@ function BuildFast() {
 
 function Grow() {
   const nodes = [
-    ["Web", 40, 50], ["Mobile", 40, 190], ["Kiosk", 40, 330],
-    ["Rider app", 640, 50], ["Kitchen screen", 640, 190], ["Support", 640, 330],
+    ["Customer web", 40, 50], ["Payments", 40, 190], ["Support AI", 40, 330],
+    ["Rider web", 640, 50], ["Postgres", 640, 190], ["Redis", 640, 330],
   ] as const;
   return (
     <>
@@ -167,20 +154,20 @@ function Grow() {
         ))}
         <rect x="330" y="142" width="140" height="130" rx="16" className="fill-yellow" />
         <Scooter x="355" y="160" width="90" height="60" />
-        <text x="400" y="250" textAnchor="middle" stroke="none" fill="currentColor" className="text-[15px] font-bold">Tomato API</text>
+        <text x="400" y="250" textAnchor="middle" stroke="none" fill="currentColor" className="text-[15px] font-bold">Go API</text>
         <Restaurant x="195" y="70" width="60" height="60" />
         <House x="545" y="285" width="60" height="60" />
       </svg>
       <div className="grid md:grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)]">
         <p className="text-mono-body p-8 text-ink">
-          <b>From one kitchen to global.</b> Start small, scale to multi-city operations without switching platforms. Tomato is the last dispatch backend you will ever need.
+          <b>Start with one city.</b> Orders live in Postgres and the queue lives in Redis, so you can add API tasks as the evenings get busier.
         </p>
         <span className="bg-light-grey" />
         <ul className="text-feature space-y-4 p-8">
-          <li><b>Omnichannel.</b> Take orders from every channel: web, mobile, kiosk, agentic and beyond.</li>
-          <li><b>Headless dispatch.</b> Put different storefronts on the same delivery backend.</li>
-          <li><b>Fleets and franchises.</b> Run own riders and partner fleets in one queue.</li>
-          <li><b>Open source.</b> Full control and freedom to scale. No black boxes, no lock-in.</li>
+          <li><b>Stateless API tier.</b> Scale out on ECS Fargate by raising the task count.</li>
+          <li><b>Shared queue.</b> Workers read one Redis Streams consumer group.</li>
+          <li><b>Radius you control.</b> Search distance and offer timeout are settings.</li>
+          <li><b>Honest limit.</b> The demo runs one task and one Redis node.</li>
         </ul>
       </div>
     </>
@@ -192,20 +179,18 @@ function OwnStack() {
     <>
       <div className="grid md:grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)]">
         <div className="px-12 py-14">
-          <p className="text-mono-body text-ink"><b>Own your stack.</b> Your code. Your data. Your choice of what runs where. Replace any part or move to self-hosting without vendor lock-in.</p>
-          <figure className="pt-[72px]">
-            <span className="text-4xl font-bold text-dark-grey">“</span>
-            <blockquote className="text-quote text-ink">Moving off a black-box dispatcher was a bold call, but it was the one that let us fix our own Friday nights.</blockquote>
-            <figcaption className="mt-6 text-right text-sm"><b>Priya Raman</b>, CTO</figcaption>
-          </figure>
+          <p className="text-mono-body text-ink"><b>Own your stack.</b> The code, the database and the servers are yours to choose.</p>
+          <p className="text-quote mt-10 text-ink">
+            Everything is in one repository: the Go API, the Next.js web app, the Terraform and the test report with its raw logs.
+          </p>
         </div>
         <span className="bg-light-grey" />
         <ul className="text-feature">
           {[
-            ["Not a black box.", "Tomato is available as open source code, transparent by design."],
-            ["Your data stays yours.", "We don’t own it, we don’t sell it, and we don’t market with it."],
-            ["Open standards only.", "Built on open standards, not proprietary tech and throwaway knowledge."],
-            ["No hostages.", "Never get trapped by a delivery platform again."],
+            ["Not a black box.", "Every rule that picks a rider is in the repo."],
+            ["Your data stays yours.", "It sits in the database you connect."],
+            ["Terraform included.", "The AWS setup is written down, not clicked together."],
+            ["No licensing fees.", "There is nothing to pay the project. You pay your own cloud bill."],
           ].map(([lead, text]) => (
             <Row key={lead}>
               <b>{lead}</b> {text}
