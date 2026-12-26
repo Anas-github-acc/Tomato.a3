@@ -1,8 +1,21 @@
+import { SiteNav } from "@/components/site-nav";
+import { Hero } from "@/components/hero";
+import { Features } from "@/components/sections/features";
+import { Stats } from "@/components/sections/stats";
+import { Walkthrough } from "@/components/sections/walkthrough";
+import { CtaFooter } from "@/components/sections/cta-footer";
+
 export default function Home() {
   return (
-    <main style={{ padding: "2rem", fontFamily: "system-ui" }}>
-      <h1>Tomato Live</h1>
-      <p>Frontend scaffold is ready. The real UI lands next.</p>
-    </main>
+    <>
+      <SiteNav />
+      <main>
+        <Hero />
+        <Features />
+        <Stats />
+        <Walkthrough />
+        <CtaFooter />
+      </main>
+    </>
   );
 }
