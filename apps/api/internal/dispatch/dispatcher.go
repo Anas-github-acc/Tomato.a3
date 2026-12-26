@@ -12,6 +12,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/Anas-github-acc/Tomato.a3/apps/api/internal/config"
+	"github.com/Anas-github-acc/Tomato.a3/apps/api/internal/geo"
 	"github.com/Anas-github-acc/Tomato.a3/apps/api/internal/orders"
 )
 
@@ -81,13 +82,17 @@ func (d *Dispatcher) OrderChanged(ctx context.Context, o orders.Order) {
 
 	switch {
 	case o.Status == orders.StatusReady:
+		d.noteSurge(ctx, id, geo.LatLng{Lat: o.PickupLat, Lng: o.PickupLng})
 		if err := d.enqueue(ctx, o); err != nil {
 			d.log.ErrorContext(ctx, "DISPATCH ENQUEUE FAILED: order will not be dispatched", "order_id", id, "error", err)
 		}
 	case o.Status == orders.StatusDelivered && o.AssignedRiderID != nil:
+		d.clearSurge(ctx, id)
 		if err := releaseScript.Run(ctx, d.rdb, []string{loadKey(o.AssignedRiderID.String())}).Err(); err != nil {
 			d.log.ErrorContext(ctx, "release rider load", "rider_id", o.AssignedRiderID, "error", err)
 		}
+	case o.Status == orders.StatusCancelled:
+		d.clearSurge(ctx, id)
 	}
 	d.publish(ctx, id, event{Type: "status", Status: o.Status, At: time.Now().Unix()})
 }

@@ -224,14 +224,14 @@ func (d *Dispatcher) handle(ctx context.Context, orderID string, beat func()) er
 			break
 		}
 		beat()
-		found, err := d.FindCandidates(ctx, j.pickup, d.cfg.DispatchRadiusMeters, tried)
+		best, err := d.SelectRider(ctx, j.pickup, j.drop, d.cfg.DispatchRadiusMeters, tried)
 		if err != nil {
 			return fmt.Errorf("find candidates: %w", err)
 		}
-		if len(found) == 0 {
+		if best == nil {
 			break
 		}
-		rider := found[0].RiderID
+		rider := best.RiderID
 		tried = append(tried, rider)
 
 		offer, err := d.CreateOffer(ctx, orderID, rider)

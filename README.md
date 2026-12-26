@@ -6,6 +6,8 @@ Order dispatch and live tracking backend for food delivery, designed for a city 
 
 - Idempotent order placement with a signed-webhook payment gate
 - Redis Streams dispatch worker: nearest rider by H3 ring search, with two-layer assignment safety
+- Surge-aware dispatch: busy pickup cells widen the search radius
+- 2-order route batching: a rider carrying a compatible order wins ties
 - Live tracking over Server-Sent Events, with ETA
 - AI support grounded in tool calls to an OpenAI-compatible LLM (default Grok)
 - Simulator that checks the assignment invariants under load
