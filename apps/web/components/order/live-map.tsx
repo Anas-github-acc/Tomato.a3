@@ -167,8 +167,8 @@ function PinMarker({
 function RiderMarker() {
   return (
     <div className="relative">
-      <span className="absolute left-1/2 top-1/2 h-14 w-14 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full bg-accent/30" />
-      <div className="relative flex h-6 w-6 items-center justify-center rounded-full bg-accent ring-4 ring-accent/30 shadow-sm">
+      <span className="absolute left-1/2 top-1/2 h-14 w-14 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full bg-foreground/30" />
+      <div className="relative flex h-6 w-6 items-center justify-center rounded-full bg-foreground ring-4 ring-foreground/30 shadow-sm">
         <div className="h-2 w-2 rounded-full bg-background" />
       </div>
     </div>

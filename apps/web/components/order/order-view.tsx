@@ -26,7 +26,7 @@ export function OrderView({ id }: Props) {
   }, [id]);
 
   return (
-    <div className="flex h-[calc(100dvh-56px)] w-full overflow-hidden">
+    <div className="flex h-[calc(100dvh-79px)] w-full overflow-hidden">
       <OrderSidebar order={order} onOpenSupport={() => setSupportOpen(true)} />
 
       <div className="relative flex-1">

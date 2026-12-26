@@ -37,7 +37,7 @@ export function OfferCard({ offer, onAccept, onDecline }: Props) {
       {/* Countdown bar */}
       <div className="absolute inset-x-0 top-0 h-0.5 bg-border/40">
         <div
-          className="h-full bg-accent transition-[width] duration-200 ease-linear"
+          className="h-full bg-foreground transition-[width] duration-200 ease-linear"
           style={{ width: `${pct * 100}%` }}
         />
       </div>

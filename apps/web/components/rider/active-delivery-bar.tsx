@@ -32,14 +32,14 @@ export function ActiveDeliveryBar({ delivery }: Props) {
     <div className="pointer-events-auto mx-4 mt-4 overflow-hidden rounded-2xl border border-border-strong/40 bg-background/80 backdrop-blur-xl shadow-sm">
       <div className="grid grid-cols-[auto_1fr_auto] items-center gap-4 px-4 py-3">
         <div className="relative">
-          <span className="absolute inset-0 animate-ping rounded-full bg-accent/40" />
-          <div className="relative flex h-10 w-10 items-center justify-center rounded-full bg-accent text-accent-foreground">
+          <span className="absolute inset-0 animate-ping rounded-full bg-foreground/40" />
+          <div className="relative flex h-10 w-10 items-center justify-center rounded-full bg-foreground text-background">
             <Navigation className="h-4 w-4" />
           </div>
         </div>
 
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-accent">
+          <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-foreground">
             <span className="live-dot" />
             {PHASE_LABEL[delivery.phase]}
           </div>

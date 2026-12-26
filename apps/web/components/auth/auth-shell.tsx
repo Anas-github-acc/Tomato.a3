@@ -21,14 +21,14 @@ export function AuthShell({
   children,
 }: Props) {
   return (
-    <div className="min-h-[calc(100dvh-56px)] bg-muted">
+    <div className="min-h-[calc(100dvh-79px)] bg-muted">
 
-      <div className="mx-auto flex min-h-[calc(100dvh-56px)] max-w-md flex-col justify-center px-6 py-16">
+      <div className="mx-auto flex min-h-[calc(100dvh-79px)] max-w-md flex-col justify-center px-6 py-16">
         <Link
           href="/"
           className="mb-10 inline-flex w-fit items-center gap-2 text-xs font-mono text-muted-foreground transition hover:text-foreground"
         >
-          <span className="block h-2 w-2 rounded-full bg-accent" aria-hidden />
+          <span className="block h-2 w-2 rounded-full bg-foreground" aria-hidden />
           Tomato
         </Link>
 
@@ -53,7 +53,7 @@ export function AuthShell({
           {footerPrompt}{" "}
           <Link
             href={footerLinkHref}
-            className="font-medium text-foreground underline underline-offset-4 decoration-accent/60 hover:decoration-accent"
+            className="font-medium text-foreground underline underline-offset-4 decoration-foreground/60 hover:decoration-foreground"
           >
             {footerLinkText}
           </Link>

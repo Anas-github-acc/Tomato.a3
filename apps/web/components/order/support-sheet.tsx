@@ -67,7 +67,7 @@ export function SupportSheet({ open, onClose, order }: Props) {
       <div className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-border bg-card shadow-2xl">
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-accent" />
+            <Sparkles className="h-4 w-4 text-foreground" />
             <span className="text-sm font-medium">Support · AI</span>
             <span className="rounded border border-border px-1.5 py-[1px] font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
               grounded

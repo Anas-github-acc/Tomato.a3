@@ -31,3 +31,4 @@ infra/terraform/terraform.tfvars
 
 # mise local overrides
 .mise.local.toml
+apps/web/.design/screenshots/

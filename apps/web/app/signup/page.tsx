@@ -16,7 +16,7 @@ export default function SignupPage() {
           <>
             Start moving
             <br />
-            <span className="italic text-accent">food.</span>
+            <span className="italic text-foreground">food.</span>
           </>
         }
         subtitle="One account for the customer app, the rider app, and the operator console."

@@ -1,42 +1,69 @@
 import Link from "next/link";
+import { Menu } from "lucide-react";
 
 const LINKS = [
-  { label: "Platform", href: "/#platform" },
-  { label: "Riders", href: "/rider" },
-  { label: "Pricing", href: "/#pricing" },
-  { label: "Docs", href: "/docs" },
-  { label: "Changelog", href: "#" },
+  ["Platform", "/#platform"],
+  ["Open Source", "/#community"],
+  ["Pricing", "/#pricing"],
+  ["Case studies", "/#case-studies"],
+  ["Blog", "/#manifesto"],
+  ["Docs", "/#api"],
 ];
 
 export function SiteNav() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-6">
-        <Link href="/" className="flex items-center gap-2 text-sm font-medium tracking-tight">
-          <span className="tomato-dot" aria-hidden />
+    <header className="sticky top-0 z-50 h-[79px]">
+      <nav className="mx-auto flex h-full w-[calc(100%-32px)] max-w-[1320px] items-center border-x border-light-grey bg-cream">
+        <Link href="/" className="mr-8 flex items-center gap-1.5 pl-4 text-[21px] font-bold tracking-[-0.06em] text-ink">
+          <svg viewBox="0 0 20 12" className="h-3 w-5" fill="currentColor" aria-hidden>
+            <path d="M5 2h15l-5 8H0z" />
+          </svg>
           Tomato
         </Link>
 
-        <nav className="hidden items-center gap-8 text-sm text-muted-foreground md:flex">
-          {LINKS.map((l) => (
-            <Link key={l.label} href={l.href} className="transition-colors hover:text-foreground">
-              {l.label}
-            </Link>
+        <ul className="hidden items-center gap-1 lg:flex">
+          {LINKS.map(([label, href]) => (
+            <li key={label}>
+              <Link href={href} className="text-nav block whitespace-nowrap rounded-2xl px-3 py-1 text-gray-600 transition-colors hover:bg-yellow/50">
+                {label}
+              </Link>
+            </li>
           ))}
-        </nav>
+        </ul>
 
-        <div className="flex items-center gap-4 text-sm">
-          <Link href="/login" className="text-muted-foreground transition-colors hover:text-foreground">
-            Sign in
+        <div className="ml-auto flex items-center gap-4 pr-4">
+          <Link href="/order/demo" className="hidden h-8 items-center gap-3 rounded-[6px] bg-black px-4 text-white xl:flex">
+            <span className="flex items-center gap-1.5 text-sm font-bold">
+              <span className="relative flex size-1.5" aria-hidden>
+                <span className="absolute inset-0 animate-ping rounded-full bg-red-500" />
+                <span className="relative size-1.5 rounded-full bg-red-500" />
+              </span>
+              Live.
+            </span>
+            <span className="font-mono text-xs">1,247 orders in the last minute →</span>
           </Link>
-          <Link
-            href="/signup"
-            className="rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground transition-colors hover:bg-primary/85"
-          >
-            Sign up
+          <Link href="/login" className="text-nav whitespace-nowrap px-3 text-gray-600 hover:text-ink">
+            Log in
           </Link>
+          <Link href="/signup" className="btn btn-primary !h-8">
+            Contact
+          </Link>
+          <details className="lg:hidden">
+            <summary className="flex size-9 cursor-pointer list-none items-center justify-center" aria-label="Menu">
+              <Menu className="size-5" />
+            </summary>
+            <ul className="absolute inset-x-4 top-[79px] border border-light-grey bg-cream p-4">
+              {LINKS.map(([label, href]) => (
+                <li key={label}>
+                  <Link href={href} className="text-nav block py-2 text-gray-600">
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </details>
         </div>
-      </div>
+      </nav>
     </header>
   );
 }

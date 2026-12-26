@@ -16,7 +16,7 @@ export default function LoginPage() {
           <>
             Welcome
             <br />
-            <span className="italic text-accent">back.</span>
+            <span className="italic text-foreground">back.</span>
           </>
         }
         subtitle="Pick up where you left off — track an order or go online as a rider."

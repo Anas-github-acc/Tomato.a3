@@ -35,24 +35,24 @@ export function ScrollJourney() {
   });
 
   return (
-    <div className="pointer-events-none fixed bottom-0 top-14 right-4 z-30 hidden w-24 lg:block" aria-hidden>
-      <svg className="absolute inset-0 h-full w-full text-muted-foreground">
-        <line x1="60" y1="0" x2="60" y2="100%" stroke="currentColor" strokeOpacity={0.5} strokeDasharray="4 8" />
+    <div className="pointer-events-none fixed right-0 bottom-0 top-[79px] z-40 hidden w-16 lg:block" aria-hidden>
+      <svg className="absolute inset-0 h-full w-full text-light-grey">
+        <line x1="32" y1="0" x2="32" y2="100%" stroke="currentColor" strokeDasharray="4 8" />
       </svg>
 
       {MILESTONES.map(({ top, Icon }, i) => (
         <div
           key={top}
-          className={`absolute left-[64px] -translate-y-1/2 transition-colors duration-300 ${
-            flash === i ? "text-accent" : "text-muted-foreground/60"
+          className={`absolute left-4 -translate-y-1/2 rounded-full p-1 text-foreground transition-colors duration-300 ${
+            flash === i ? "bg-yellow" : "bg-background"
           }`}
           style={{ top: `${top}%` }}
         >
-          <Icon className="h-8 w-8" />
+          <Icon className="h-6 w-6" />
         </div>
       ))}
 
-      <motion.div className="absolute left-0 top-0 -mt-5 text-foreground" style={{ y }}>
+      <motion.div className="absolute left-0.5 top-0 -mt-5 text-foreground" style={{ y }}>
         <motion.div
           animate={reduced ? undefined : { y: [0, -4, 0] }}
           transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}

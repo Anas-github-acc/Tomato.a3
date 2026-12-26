@@ -107,7 +107,7 @@ export function RiderView() {
   };
 
   return (
-    <div className="flex h-[calc(100dvh-56px)] w-full overflow-hidden">
+    <div className="flex h-[calc(100dvh-79px)] w-full overflow-hidden">
       <ShiftPanel mode={mode} onToggle={handleToggle} stats={stats} />
 
       <div className="relative flex-1">
