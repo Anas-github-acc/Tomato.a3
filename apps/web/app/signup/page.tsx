@@ -3,7 +3,7 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { AuthForm } from "@/components/auth/auth-form";
 
 export const metadata = {
-  title: "Tomato Live · Create an account",
+  title: "Tomato · Create an account",
 };
 
 export default function SignupPage() {
@@ -16,7 +16,7 @@ export default function SignupPage() {
           <>
             Start moving
             <br />
-            <span className="italic text-primary">food.</span>
+            <span className="italic text-accent">food.</span>
           </>
         }
         subtitle="One account for the customer app, the rider app, and the operator console."

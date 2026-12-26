@@ -40,7 +40,7 @@ export function OrderSidebar({ order, onOpenSupport }: Props) {
         <div className="flex items-baseline gap-2">
           <span className="font-display text-6xl tabular-nums text-foreground">
             {mins}
-            <span className="text-primary">:</span>
+            <span className="text-accent">:</span>
             {secs}
           </span>
           <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
@@ -71,16 +71,16 @@ export function OrderSidebar({ order, onOpenSupport }: Props) {
                   className={[
                     "relative z-10 mt-0.5 flex h-[22px] w-[22px] flex-none items-center justify-center rounded-full border transition-all",
                     active
-                      ? "border-primary bg-primary/10"
+                      ? "border-accent bg-accent/10"
                       : done
-                        ? "border-primary/60 bg-primary/40"
+                        ? "border-accent/60 bg-accent/40"
                         : "border-border bg-background",
                   ].join(" ")}
                 >
                   {done && !active && (
                     <svg
                       viewBox="0 0 10 10"
-                      className="h-3 w-3 text-primary-foreground"
+                      className="h-3 w-3 text-accent-foreground"
                     >
                       <path
                         d="M2 5 L4.5 7 L8 3"
@@ -92,7 +92,7 @@ export function OrderSidebar({ order, onOpenSupport }: Props) {
                     </svg>
                   )}
                   {active && (
-                    <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
+                    <span className="h-2 w-2 rounded-full bg-accent animate-pulse" />
                   )}
                 </span>
                 <div className="flex-1 pt-1">
@@ -184,7 +184,7 @@ export function OrderSidebar({ order, onOpenSupport }: Props) {
           onClick={onOpenSupport}
           className="group inline-flex items-center justify-center gap-2 rounded-lg border border-border-strong/60 bg-card/40 px-4 py-3 text-sm text-foreground transition hover:bg-card/70"
         >
-          <MessageCircle className="h-4 w-4 text-primary" />
+          <MessageCircle className="h-4 w-4 text-accent" />
           Ask support
           <span className="ml-1 rounded border border-border px-1.5 py-[1px] font-mono text-[10px] uppercase tracking-wider text-muted-foreground group-hover:text-foreground">
             AI

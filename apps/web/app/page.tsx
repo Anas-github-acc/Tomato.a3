@@ -1,20 +1,24 @@
 import { SiteNav } from "@/components/site-nav";
 import { Hero } from "@/components/hero";
+import { BuiltWith } from "@/components/sections/built-with";
 import { Features } from "@/components/sections/features";
-import { Stats } from "@/components/sections/stats";
-import { Walkthrough } from "@/components/sections/walkthrough";
+import { MetricRow } from "@/components/sections/metric-row";
+import { Promise } from "@/components/sections/promise";
 import { CtaFooter } from "@/components/sections/cta-footer";
+import { ScrollJourney } from "@/components/scroll-journey";
 
 export default function Home() {
   return (
     <>
       <SiteNav />
-      <main>
+      <main className="relative">
         <Hero />
+        <BuiltWith />
         <Features />
-        <Stats />
-        <Walkthrough />
+        <MetricRow />
+        <Promise />
         <CtaFooter />
+        <ScrollJourney />
       </main>
     </>
   );

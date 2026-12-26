@@ -12,7 +12,7 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  title: "Tomato Live — Food, moving.",
+  title: "Tomato — Food, moving.",
   description:
     "Real-time dispatch, live rider tracking, and AI support for food delivery at scale.",
 };

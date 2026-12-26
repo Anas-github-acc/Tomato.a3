@@ -3,7 +3,7 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { AuthForm } from "@/components/auth/auth-form";
 
 export const metadata = {
-  title: "Tomato Live · Sign in",
+  title: "Tomato · Sign in",
 };
 
 export default function LoginPage() {
@@ -16,7 +16,7 @@ export default function LoginPage() {
           <>
             Welcome
             <br />
-            <span className="italic text-primary">back.</span>
+            <span className="italic text-accent">back.</span>
           </>
         }
         subtitle="Pick up where you left off — track an order or go online as a rider."

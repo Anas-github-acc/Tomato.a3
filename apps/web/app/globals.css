@@ -11,6 +11,7 @@
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
   --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
+  --font-display: var(--font-instrument-serif), ui-serif, Georgia, serif;
   --font-heading: var(--font-geist-sans);
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -41,36 +42,40 @@
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
+  /* "0 0 #0000", not "none": none inside Tailwind's box-shadow list would void ring shadows too */
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: 0 1px 2px oklch(0 0 0 / 0.04);
 }
 
-/* Dark-first brand palette — Tomato Live */
-:root {
-  --background: oklch(0.108 0.005 270);
-  --foreground: oklch(0.957 0.008 70);
-  --card: oklch(0.148 0.006 270);
-  --card-foreground: oklch(0.957 0.008 70);
-  --popover: oklch(0.148 0.006 270);
-  --popover-foreground: oklch(0.957 0.008 70);
-  --primary: oklch(0.667 0.2 29);
-  --primary-foreground: oklch(0.108 0.005 270);
-  --secondary: oklch(0.2 0.006 270);
-  --secondary-foreground: oklch(0.957 0.008 70);
-  --muted: oklch(0.168 0.006 270);
-  --muted-foreground: oklch(0.69 0.003 70);
-  --accent: oklch(0.667 0.2 29);
-  --accent-foreground: oklch(0.108 0.005 270);
-  --destructive: oklch(0.636 0.202 25);
-  --border: oklch(0.957 0.008 70 / 0.08);
-  --input: oklch(0.957 0.008 70 / 0.12);
-  --ring: oklch(0.667 0.2 29);
-  --warm: oklch(0.78 0.16 70);
-  --cool: oklch(0.68 0.06 230);
-  --chart-1: oklch(0.667 0.2 29);
-  --chart-2: oklch(0.78 0.16 70);
-  --chart-3: oklch(0.68 0.06 230);
-  --chart-4: oklch(0.556 0 0);
-  --chart-5: oklch(0.87 0 0);
-  --radius: 0.625rem;
+/* White editorial palette. .dark mirrors :root: the site is white-only for now. */
+:root,
+.dark {
+  --background: oklch(0.994 0.003 80);
+  --foreground: oklch(0.18 0.01 50);
+  --card: oklch(0.985 0.004 80);
+  --card-foreground: oklch(0.18 0.01 50);
+  --popover: oklch(0.994 0.003 80);
+  --popover-foreground: oklch(0.18 0.01 50);
+  --primary: oklch(0.18 0.01 50);
+  --primary-foreground: #ffffff;
+  --secondary: oklch(0.96 0.005 80);
+  --secondary-foreground: oklch(0.18 0.01 50);
+  --muted: oklch(0.96 0.005 80);
+  --muted-foreground: oklch(0.52 0.01 60);
+  --accent: oklch(0.628 0.221 29); /* tomato: small accents only */
+  --accent-foreground: #ffffff;
+  --destructive: oklch(0.577 0.222 27);
+  --border: oklch(0.9 0.008 70);
+  --input: oklch(0.9 0.008 70);
+  --ring: oklch(0.18 0.01 50);
+  --warm: oklch(0.7 0.15 65);
+  --cool: oklch(0.55 0.07 230);
+  --chart-1: oklch(0.628 0.221 29);
+  --chart-2: oklch(0.7 0.15 65);
+  --chart-3: oklch(0.55 0.07 230);
+  --chart-4: oklch(0.52 0.01 60);
+  --chart-5: oklch(0.18 0.01 50);
+  --radius: 0.5rem;
 }
 
 @layer base {
@@ -80,7 +85,7 @@
   html {
     @apply font-sans;
     scroll-behavior: smooth;
-    color-scheme: dark;
+    color-scheme: light;
   }
   body {
     @apply bg-background text-foreground;
@@ -89,43 +94,43 @@
     text-rendering: optimizeLegibility;
   }
   ::selection {
-    background: var(--primary);
-    color: var(--primary-foreground);
+    background: var(--accent);
+    color: var(--accent-foreground);
   }
 }
 
 @layer components {
   .font-display {
-    font-family: var(--font-serif);
+    font-family: var(--font-display);
     font-weight: 400;
     letter-spacing: -0.02em;
-    line-height: 0.96;
+    line-height: 0.95;
+  }
+
+  .hairline {
+    border-color: var(--border);
+  }
+
+  .tomato-dot {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 9999px;
+    background: var(--accent);
   }
 
   .bg-hairline {
     background-image:
-      linear-gradient(to right, oklch(0.957 0.008 70 / 0.04) 1px, transparent 1px),
-      linear-gradient(to bottom, oklch(0.957 0.008 70 / 0.04) 1px, transparent 1px);
+      linear-gradient(to right, oklch(0.18 0.01 50 / 0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, oklch(0.18 0.01 50 / 0.04) 1px, transparent 1px);
     background-size: 32px 32px;
   }
 
   .bg-hairline-dense {
     background-image:
-      linear-gradient(to right, oklch(0.957 0.008 70 / 0.05) 1px, transparent 1px),
-      linear-gradient(to bottom, oklch(0.957 0.008 70 / 0.05) 1px, transparent 1px);
+      linear-gradient(to right, oklch(0.18 0.01 50 / 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, oklch(0.18 0.01 50 / 0.05) 1px, transparent 1px);
     background-size: 16px 16px;
-  }
-
-  .bg-noise {
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.96  0 0 0 0 0.94  0 0 0 0 0.92  0 0 0 0.035 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
-  }
-
-  .bg-warm-glow {
-    background: radial-gradient(
-      60% 50% at 50% 20%,
-      oklch(0.667 0.2 29 / 0.15) 0%,
-      transparent 60%
-    );
   }
 
   .mask-fade-b {
@@ -138,14 +143,14 @@
     width: 8px;
     height: 8px;
     border-radius: 9999px;
-    background: var(--primary);
+    background: var(--accent);
   }
   .live-dot::after {
     content: "";
     position: absolute;
     inset: -4px;
     border-radius: 9999px;
-    background: var(--primary);
+    background: var(--accent);
     opacity: 0.35;
     animation: live-pulse 1.8s ease-out infinite;
   }

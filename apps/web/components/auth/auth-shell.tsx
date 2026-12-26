@@ -21,22 +21,19 @@ export function AuthShell({
   children,
 }: Props) {
   return (
-    <div className="relative min-h-[calc(100dvh-56px)] overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 bg-hairline" />
-      <div className="pointer-events-none absolute inset-0 bg-warm-glow" />
-      <div className="pointer-events-none absolute inset-0 bg-noise opacity-60" />
+    <div className="min-h-[calc(100dvh-56px)] bg-muted">
 
-      <div className="relative mx-auto flex min-h-[calc(100dvh-56px)] max-w-md flex-col justify-center px-6 py-16">
+      <div className="mx-auto flex min-h-[calc(100dvh-56px)] max-w-md flex-col justify-center px-6 py-16">
         <Link
           href="/"
           className="mb-10 inline-flex w-fit items-center gap-2 text-xs font-mono text-muted-foreground transition hover:text-foreground"
         >
-          <span className="block h-2 w-2 rounded-full bg-primary" aria-hidden />
-          Tomato Live
+          <span className="block h-2 w-2 rounded-full bg-accent" aria-hidden />
+          Tomato
         </Link>
 
         <div className="mb-8">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-border bg-card/40 px-3 py-1 text-[11px] font-mono uppercase tracking-wider text-muted-foreground backdrop-blur">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1 text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
             <span className="live-dot" />
             {eyebrow}
           </div>
@@ -48,7 +45,7 @@ export function AuthShell({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border-strong/40 bg-card/60 p-7 backdrop-blur-xl shadow-[0_20px_60px_oklch(0_0_0/0.3)]">
+        <div className="rounded-xl border border-border bg-background p-7">
           {children}
         </div>
 
@@ -56,7 +53,7 @@ export function AuthShell({
           {footerPrompt}{" "}
           <Link
             href={footerLinkHref}
-            className="font-medium text-foreground underline underline-offset-4 decoration-primary/60 hover:decoration-primary"
+            className="font-medium text-foreground underline underline-offset-4 decoration-accent/60 hover:decoration-accent"
           >
             {footerLinkText}
           </Link>

@@ -122,7 +122,7 @@ export function AuthForm({ mode, fields, submitLabel, afterSubmit }: Props) {
       <button
         type="submit"
         disabled={loading}
-        className="group inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-medium text-primary-foreground shadow-[0_0_30px_oklch(0.667_0.2_29/0.35)] transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-80"
+        className="group inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-80"
       >
         {loading ? (
           <>

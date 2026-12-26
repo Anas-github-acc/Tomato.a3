@@ -33,11 +33,11 @@ export function OfferCard({ offer, onAccept, onDecline }: Props) {
   }, [expired]);
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-border-strong/40 bg-card/95 backdrop-blur-xl shadow-[0_20px_60px_oklch(0_0_0/0.4)]">
+    <div className="relative overflow-hidden rounded-2xl border border-border-strong/40 bg-card/95 backdrop-blur-xl shadow-sm">
       {/* Countdown bar */}
       <div className="absolute inset-x-0 top-0 h-0.5 bg-border/40">
         <div
-          className="h-full bg-primary transition-[width] duration-200 ease-linear"
+          className="h-full bg-accent transition-[width] duration-200 ease-linear"
           style={{ width: `${pct * 100}%` }}
         />
       </div>
@@ -98,7 +98,7 @@ export function OfferCard({ offer, onAccept, onDecline }: Props) {
         <button
           type="button"
           onClick={() => onAccept(offer)}
-          className="col-span-3 flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground shadow-[0_0_30px_oklch(0.667_0.2_29/0.4)] transition-transform hover:scale-[1.01] active:scale-[0.99]"
+          className="col-span-3 flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-medium text-primary-foreground shadow-sm transition-transform hover:scale-[1.01] active:scale-[0.99]"
         >
           Accept offer
           <ArrowRight className="h-4 w-4" />

@@ -10,7 +10,7 @@ import Map, {
 } from "react-map-gl/maplibre";
 import type { LngLat } from "@/lib/types/order";
 
-const DARK_STYLE = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
+const MAP_STYLE = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
 
 interface Props {
   route: LngLat[];
@@ -77,7 +77,7 @@ export function LiveMap(props: Props) {
     <div className="relative h-full w-full">
       <Map
         ref={mapRef}
-        mapStyle={DARK_STYLE}
+        mapStyle={MAP_STYLE}
         initialViewState={{ ...center, zoom: 14 }}
         style={{ width: "100%", height: "100%" }}
         attributionControl={false}
@@ -137,16 +137,6 @@ export function LiveMap(props: Props) {
           <RiderMarker />
         </Marker>
       </Map>
-
-      {/* Edge fade overlay so the map blends into the page */}
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          boxShadow:
-            "inset 0 0 120px 20px oklch(0.108 0.005 270 / 0.75)",
-        }}
-        aria-hidden
-      />
     </div>
   );
 }
@@ -177,8 +167,8 @@ function PinMarker({
 function RiderMarker() {
   return (
     <div className="relative">
-      <span className="absolute left-1/2 top-1/2 h-14 w-14 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full bg-primary/30" />
-      <div className="relative flex h-6 w-6 items-center justify-center rounded-full bg-primary ring-4 ring-primary/30 shadow-[0_0_20px_oklch(0.667_0.2_29/0.6)]">
+      <span className="absolute left-1/2 top-1/2 h-14 w-14 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full bg-accent/30" />
+      <div className="relative flex h-6 w-6 items-center justify-center rounded-full bg-accent ring-4 ring-accent/30 shadow-sm">
         <div className="h-2 w-2 rounded-full bg-background" />
       </div>
     </div>
@@ -188,11 +178,11 @@ function RiderMarker() {
 // MapLibre's style spec doesn't accept oklch(), so we use hex equivalents
 // of the OKLCH tokens in globals.css.
 const TOMATO = "#e04526"; // oklch(0.667 0.2 29)
-const WARM_FG = "#f3ede0"; // oklch(0.957 0.008 70)
+const INK = "#14100e"; // oklch(0.18 0.01 50)
 
 const ROUTE_PAINT_DIM: LineLayerSpecification["paint"] = {
-  "line-color": WARM_FG,
-  "line-opacity": 0.18,
+  "line-color": INK,
+  "line-opacity": 0.3,
   "line-width": 3,
   "line-dasharray": [1.5, 2.5],
 };

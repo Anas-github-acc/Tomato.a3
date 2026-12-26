@@ -142,7 +142,7 @@ export function RiderView() {
               <button
                 type="button"
                 onClick={handleToggle}
-                className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground shadow-[0_0_30px_oklch(0.667_0.2_29/0.4)]"
+                className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground shadow-sm"
               >
                 Go online
               </button>

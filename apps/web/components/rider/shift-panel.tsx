@@ -19,7 +19,7 @@ export function ShiftPanel({ mode, onToggle, stats }: Props) {
       <div className="border-b border-border/40 px-6 py-5">
         <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
           <span
-            className={`h-1.5 w-1.5 rounded-full ${online ? "bg-primary" : "bg-muted-foreground"}`}
+            className={`h-1.5 w-1.5 rounded-full ${online ? "bg-accent" : "bg-muted-foreground"}`}
           />
           Rider · Marcos
         </div>
@@ -42,14 +42,14 @@ export function ShiftPanel({ mode, onToggle, stats }: Props) {
             disabled={mode === "on_delivery"}
             className={`relative inline-flex h-8 w-16 flex-none items-center rounded-full border transition-colors ${
               online
-                ? "border-primary bg-primary/20"
+                ? "border-accent bg-accent/20"
                 : "border-border bg-background"
             } ${mode === "on_delivery" ? "cursor-not-allowed opacity-60" : ""}`}
             aria-label="Toggle online"
           >
             <span
               className={`absolute top-0.5 h-6 w-6 rounded-full transition-transform ${
-                online ? "translate-x-[34px] bg-primary" : "translate-x-0.5 bg-foreground/80"
+                online ? "translate-x-[34px] bg-accent" : "translate-x-0.5 bg-foreground/80"
               }`}
             />
           </button>
@@ -71,13 +71,13 @@ export function ShiftPanel({ mode, onToggle, stats }: Props) {
           Dispatch
         </div>
         <div className="space-y-3 text-xs text-muted-foreground">
-          <Row icon={<Zap className="h-3.5 w-3.5 text-primary" />} label="Idempotent accept">
+          <Row icon={<Zap className="h-3.5 w-3.5 text-accent" />} label="Idempotent accept">
             One tap per offer. Retries never double-book you.
           </Row>
-          <Row icon={<span className="font-mono text-[10px] text-primary">H3</span>} label="Ring 2 matching">
+          <Row icon={<span className="font-mono text-[10px] text-accent">H3</span>} label="Ring 2 matching">
             Nearest riders first, within a 1 km hex ring.
           </Row>
-          <Row icon={<span className="font-mono text-[10px] text-primary">SSE</span>} label="Live stream">
+          <Row icon={<span className="font-mono text-[10px] text-accent">SSE</span>} label="Live stream">
             Offers push over SSE; location pings every 4 s.
           </Row>
         </div>

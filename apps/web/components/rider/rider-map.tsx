@@ -10,8 +10,8 @@ import Map, {
 } from "react-map-gl/maplibre";
 import type { LngLat } from "@/lib/types/order";
 
-const DARK_STYLE =
-  "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
+const MAP_STYLE =
+  "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
 
 interface Props {
   riderCoord: LngLat;
@@ -70,7 +70,7 @@ export function RiderMap(props: Props) {
     <div className="relative h-full w-full">
       <Map
         ref={mapRef}
-        mapStyle={DARK_STYLE}
+        mapStyle={MAP_STYLE}
         initialViewState={{
           longitude: props.riderCoord[0],
           latitude: props.riderCoord[1],
@@ -124,14 +124,6 @@ export function RiderMap(props: Props) {
           <RiderPin />
         </Marker>
       </Map>
-
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          boxShadow: "inset 0 0 160px 24px oklch(0.108 0.005 270 / 0.85)",
-        }}
-        aria-hidden
-      />
     </div>
   );
 }
@@ -162,8 +154,8 @@ function TaggedPin({
 function RiderPin() {
   return (
     <div className="relative">
-      <span className="absolute left-1/2 top-1/2 h-14 w-14 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full bg-primary/30" />
-      <div className="relative flex h-6 w-6 items-center justify-center rounded-full bg-primary ring-4 ring-primary/30 shadow-[0_0_20px_oklch(0.667_0.2_29/0.6)]">
+      <span className="absolute left-1/2 top-1/2 h-14 w-14 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full bg-accent/30" />
+      <div className="relative flex h-6 w-6 items-center justify-center rounded-full bg-accent ring-4 ring-accent/30 shadow-sm">
         <div className="h-2 w-2 rounded-full bg-background" />
       </div>
     </div>
