@@ -1,0 +1,88 @@
+---
+title: Orders & Tracking
+description: Restaurant discovery, idempotent order placement, status transitions, and SSE tracking.
+---
+
+## Restaurants
+
+<ApiEndpoint
+  method="GET"
+  path="/api/restaurants"
+  auth="Public"
+  summary="List seeded and registered restaurants ordered by name (capped at 200)."
+/>
+
+```json title="Response"
+{
+  "restaurants": [
+    {
+      "id": "11111111-1111-1111-1111-111111111101",
+      "name": "MG Road Kitchen",
+      "lat": 12.9756,
+      "lng": 77.6066
+    }
+  ]
+}
+```
+
+## Orders
+
+<ApiEndpoint
+  method="POST"
+  path="/api/orders"
+  auth="Bearer JWT (customer)"
+  summary="Place a new order. Pass Idempotency-Key to safely retry requests."
+/>
+
+| Location | Name | Type | Notes |
+|---|---|---|---|
+| Header | `Idempotency-Key` | `string` | Up to `255` chars; replays return `200` with the original order |
+| Body | `restaurant_id` | `uuid` | Target restaurant profile ID |
+| Body | `items` | `array` | Non-empty array of line items |
+| Body | `pickup_lat`, `pickup_lng` | `number` | Pickup coordinates |
+| Body | `drop_lat`, `drop_lng` | `number` | Delivery coordinates |
+| Body | `total` | `number` | Non-negative order total |
+
+<Callout type="info">
+When `DEMO_AUTO_DISPATCH=true`, newly created orders are immediately marked paid, transitioned to `READY`, and enqueued onto `dispatch:ready`.
+</Callout>
+
+<ApiEndpoint
+  method="GET"
+  path="/api/orders/{id}"
+  auth="Bearer JWT"
+  summary="Fetch an order as its owning customer, restaurant, assigned rider, or admin."
+/>
+
+<ApiEndpoint
+  method="POST"
+  path="/api/orders/{id}/status"
+  auth="Bearer JWT"
+  summary="Advance an order through the state machine."
+/>
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `status` | `string` | yes | `ACCEPTED`, `READY`, `PICKED_UP`, `DELIVERED`, or `CANCELLED` |
+| `reason` | `string` | no | Up to `500` characters |
+
+Invalid transitions return `409 INVALID_TRANSITION`. Accepting an unpaid order returns `409 PAYMENT_REQUIRED`. Moving another rider's order returns `403 NOT_ASSIGNED_RIDER`.
+
+## Live Tracking (SSE)
+
+<ApiEndpoint
+  method="GET"
+  path="/api/orders/{id}/track"
+  auth="Bearer JWT (customer or admin)"
+  summary="Stream real-time location, status, and ETA updates over Server-Sent Events."
+/>
+
+| Event | Payload | When Sent |
+|---|---|---|
+| `snapshot` | `{"order": Order, "rider": {"id", "location"} \| null, "eta": ETA}` | Immediately on connect |
+| `location` | `{"lat", "lng", "heading", "speed_mps", "ts"}` | On each rider ping |
+| `status` | `{"status", "at"}` | On order status changes |
+| `eta` | `{"eta_seconds", "waypoint", "distance_m"}` | On assignment and periodically (`waypoint` is `restaurant`, `customer`, `awaiting_rider`, or `none`) |
+| `close` | `{"status"}` | Once `DELIVERED` or `CANCELLED`; stream closes |
+
+Comment lines (`: ping`) keep idle connections alive every `SSE_HEARTBEAT_SEC` (`15 s`).

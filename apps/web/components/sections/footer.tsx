@@ -5,8 +5,8 @@ import { GitHub, LinkedIn, XLogo } from "@/components/brand/social";
 import { fileUrl, REPO_URL, REPORT_URL } from "@/lib/github";
 
 const COLUMNS: [string, [string, string][]][] = [
-  ["Platform", [["Dispatch", "#platform"], ["Live Tracking", "/order/demo"], ["Riders", "/rider"], ["API", "#api"]]],
-  ["Developers", [["Repository", REPO_URL], ["Docs", fileUrl("README.md")], ["Issues", `${REPO_URL}/issues`], ["OpenAPI", fileUrl("apps/api/docs/openapi.yaml")]]],
+  ["Platform", [["Dispatch", "#platform"], ["Live Tracking", "/order/demo"], ["Riders", "/rider"], ["API", "/docs/api/overview"]]],
+  ["Developers", [["Repository", REPO_URL], ["Docs", "/docs"], ["Architecture", "/docs/architecture"], ["Issues", `${REPO_URL}/issues`], ["OpenAPI", fileUrl("apps/api/docs/openapi.yaml")]]],
   ["Project", [["Hackathon build", REPO_URL], ["Changelog", `${REPO_URL}/commits/main`], ["Benchmark report", REPORT_URL]]],
 ];
 

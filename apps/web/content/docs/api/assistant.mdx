@@ -1,0 +1,99 @@
+---
+title: AI & Voice Assistant
+description: Order-scoped AI support tool loop and public Deepgram voice endpoints.
+---
+
+## Order Support (Go API)
+
+<ApiEndpoint
+  method="POST"
+  path="/api/support/ask"
+  auth="Bearer JWT (customer or admin)"
+  summary="Answer customer questions about a single order using tool calls."
+/>
+
+The Go server verifies order ownership, then runs an OpenAI-compatible chat completions loop (at most `5` turns) with four order-scoped tools: `get_order`, `get_rider_location`, `get_rider_eta`, and `classify_delay`.
+
+```json title="Request"
+{
+  "order_id": "<order-uuid>",
+  "question": "Where is my order?"
+}
+```
+
+```json title="Response"
+{
+  "answer": "Your order is on the way. The rider is about 1.2 km away, ETA about 4 minutes.",
+  "sources": [
+    {
+      "tool": "get_order",
+      "input": {"order_id": "<order-uuid>"},
+      "output": {"status": "PICKED_UP", "paid": true}
+    },
+    {
+      "tool": "get_rider_eta",
+      "input": {"order_id": "<order-uuid>"},
+      "output": {"eta_seconds": 240, "waypoint": "customer", "distance_m": 1200}
+    }
+  ]
+}
+```
+
+<ApiEndpoint
+  method="GET"
+  path="/api/support/classify/{orderId}"
+  auth="Bearer JWT (admin)"
+  summary="Return the deterministic delay code and human explanation without calling an LLM."
+/>
+
+Delay codes: `AWAITING_PAYMENT`, `PREPARING`, `RESTAURANT_SLOW`, `NO_RIDER_YET`, `DISPATCH_STRUGGLING`, `RIDER_EN_ROUTE_TO_PICKUP`, `RIDER_EN_ROUTE_TO_CUSTOMER`, `DELIVERED`, and `CANCELLED`.
+
+## Public Voice & Text Assistant
+
+<ApiEndpoint
+  method="POST"
+  path="/api/assistant/ask"
+  auth="Public (60 req/min)"
+  summary="Answer general questions about Tomato Live for the homepage voice and text assistant."
+/>
+
+```json title="Request"
+{
+  "question": "How does Tomato dispatch riders?"
+}
+```
+
+### Next.js Speech Proxy Routes
+
+Speech-to-text and text-to-speech run directly on the Next.js server (`apps/web/app/api/assistant/*`) so browser audio never takes an extra hop through AWS.
+
+<ApiEndpoint
+  method="GET"
+  path="/api/assistant/capabilities"
+  auth="Same-origin Next.js"
+  summary="Report whether DEEPGRAM_API_KEY is configured."
+/>
+
+```json title="Response"
+{
+  "voice": true
+}
+```
+
+<ApiEndpoint
+  method="POST"
+  path="/api/assistant/stt"
+  auth="Same-origin Next.js"
+  summary="Transcribe up to 12 MiB of recorded audio via Deepgram /v1/listen (default nova-2)."
+/>
+
+Send raw audio bytes (`audio/webm` or `audio/mp4`) as the request body with matching `Content-Type`. Returns `{"transcript": "..."}`.
+
+<ApiEndpoint
+  method="GET"
+  path="/api/assistant/tts"
+  auth="Same-origin Next.js"
+  summary="Stream MP3 speech from Deepgram. Also accepts POST JSON { text }."
+/>
+
+Pass `?text=...` (or JSON `{"text": "..."}` on `POST`, capped at `1000` chars). When `DEEPGRAM_TTS_MODEL` starts with `flux-` (default `flux-yue-en`), Next.js calls Deepgram `/v2/speak` with `DEEPGRAM_TTS_SPEED` and `DEEPGRAM_TTS_EXPRESSIVITY` and streams `audio/mpeg` directly to the browser.

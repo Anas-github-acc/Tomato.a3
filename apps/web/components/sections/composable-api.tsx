@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { Cell, Grid } from "@/components/layout/grid";
 import { TechGrid } from "@/components/layout/tech-grid";
-import { fileUrl } from "@/lib/github";
 
 /* Zig-zag outline: each cell draws only its own dashed edges. */
 const DASH = "border-dashed border-gray-500";
@@ -19,8 +19,8 @@ export function ComposableApi() {
       <Cell col={2} row={1} className={`md:![grid-row:1/span_2] md:border-b md:border-l ${DASH}`}>
         <Routes />
         <Copy>
-          <p><b>OpenAPI-defined routes.</b> 16 documented paths, from sign-in to live tracking.</p>
-          <a href={fileUrl("apps/api/docs/openapi.yaml")} target="_blank" rel="noreferrer" className="mt-4 inline-block text-sm text-dark-grey">Read the spec →</a>
+          <p><b>OpenAPI-defined routes.</b> Documented paths, from sign-in to live tracking.</p>
+          <Link href="/docs/api/overview" className="mt-4 inline-block text-sm text-dark-grey hover:text-ink">Read the API docs →</Link>
         </Copy>
       </Cell>
 

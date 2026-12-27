@@ -1,0 +1,96 @@
+---
+title: Overview & Auth
+description: Authentication, error format, rate limits, and health endpoints.
+---
+
+All authenticated endpoints expect a Bearer JWT in the `Authorization` header:
+
+```text
+Authorization: Bearer <token>
+```
+
+The full OpenAPI 3.0.3 schema is served by the Go server at `GET /openapi.yaml` and rendered via Swagger UI at `GET /docs` on port `8080`.
+
+## Error Envelope
+
+Every `4xx` and `5xx` API error uses a consistent JSON envelope:
+
+```json title="Response"
+{
+  "error": {
+    "code": "ORDER_NOT_FOUND",
+    "message": "order not found",
+    "details": {}
+  }
+}
+```
+
+## Rate Limits
+
+Requests are protected by a Redis-backed token bucket per authenticated user (or client IP for public routes). Exceeded limits return `429` with a `Retry-After` header.
+
+| Scope | Default Limit | Endpoints |
+|---|---|---|
+| Public | `60` req/min | `POST /api/orders` burst protection, `/api/assistant/*` |
+| Authenticated | `600` req/min | Orders, support, webhooks |
+
+## Health & Spec
+
+<ApiEndpoint
+  method="GET"
+  path="/healthz"
+  auth="Public"
+  summary="Liveness probe. Returns 200 when the HTTP process is up."
+/>
+
+```json title="Response"
+{
+  "status": "ok"
+}
+```
+
+## Authentication
+
+<ApiEndpoint
+  method="POST"
+  path="/api/auth/register"
+  auth="Public"
+  summary="Register a customer, restaurant, or rider and receive a JWT session."
+/>
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `email` | `string` | yes | Valid email address |
+| `password` | `string` | yes | `8` to `72` characters |
+| `role` | `string` | yes | `customer`, `restaurant`, or `rider` |
+| `name` | `string` | yes | Up to `200` characters |
+| `phone` | `string` | no | Up to `32` characters |
+| `lat`, `lng` | `number` | restaurants | Pickup coordinates |
+| `capacity` | `integer` | riders | `1` to `10` (default `2`) |
+
+```json title="Response"
+{
+  "token": "<jwt>",
+  "user": {
+    "id": "b1a7c8d2-...",
+    "email": "asha@example.com",
+    "role": "customer",
+    "name": "Asha",
+    "profile_id": "b1a7c8d2-..."
+  }
+}
+```
+
+<ApiEndpoint
+  method="POST"
+  path="/api/auth/login"
+  auth="Public"
+  summary="Authenticate with email and password."
+/>
+
+| Field | Type | Required |
+|---|---|---|
+| `email` | `string` | yes |
+| `password` | `string` | yes |
+
+Returns `200` with the same `Session` object, or `401` on invalid credentials.

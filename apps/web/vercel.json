@@ -21,7 +21,7 @@
   ],
   "redirects": [
     {
-      "source": "/api/((?!assistant/(?:capabilities|stt|tts)$).*)",
+      "source": "/api/((?!assistant/(?:capabilities|stt|tts)$|search$).*)",
       "destination": "https://tomato-api.anasahamad.tech/api/$1",
       "permanent": false
     }

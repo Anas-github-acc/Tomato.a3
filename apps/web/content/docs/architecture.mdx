@@ -1,0 +1,48 @@
+---
+title: Architecture
+description: How the Next.js edge, Go API, H3 Redis grid, dispatch workers, and Postgres fit together.
+---
+
+Filter flows or select any node in the hairline diagram to inspect its role and source package.
+
+<HairlineArchitecture />
+
+## Request & Event Flows
+
+### Order & H3 Dispatch
+
+1. `POST /api/orders` validates coordinates, checks `Idempotency-Key`, inserts the `PLACED` order in Neon Postgres, and records an initial event.
+2. When `DEMO_AUTO_DISPATCH=true` (or once the restaurant calls `POST /api/orders/{id}/status` with `READY` after payment), the API pushes the order ID onto the `dispatch:ready` Redis Stream.
+3. The worker pool (`DISPATCH_WORKER_CONCURRENCY=64`) reads from the `dispatchers` consumer group, computes the pickup's **H3 resolution 9** cell (`~175 m` hex edge), and reads `k`-rings outward to cover `DISPATCH_RADIUS_METERS` (`3000 m`) in one pipelined Redis round trip.
+4. Candidates are filtered by online heartbeat (`RIDER_OFFLINE_AFTER_SEC=60`), distance, and active capacity in Postgres, then offered the job with a `30 s` timeout (`DISPATCH_OFFER_TIMEOUT_SEC`). Unanswered orders retry up to `10` times (`DISPATCH_RETRY_DELAY_SEC=10`) before moving to `dispatch:dlq`.
+
+### Live SSE Tracking
+
+1. Riders send GPS updates via `POST /api/riders/{id}/location`. The API stores the latest position in Redis keyed by H3 cell and publishes tracking updates to Redis Pub/Sub.
+2. Customers open `GET /api/orders/{id}/track`. The handler emits an immediate `snapshot` event, forwards live `location`, `status`, and Haversine `eta` events (`SSE_HEARTBEAT_SEC=15`), and ends the stream with `close` once the order reaches `DELIVERED` or `CANCELLED`.
+
+### AI Support & Voice Assistant
+
+- **Order Support (`POST /api/support/ask`):** Runs an OpenAI-compatible tool-calling loop (up to `5` turns) scoped strictly to the requested `order_id` (`get_order`, `get_rider_location`, `get_rider_eta`, `classify_delay`).
+- **Public Voice Assistant (`VoiceOrb` & `AiMascotInput`):** Next.js Route Handlers under `/api/assistant/stt` (`Deepgram nova-2`) and `/api/assistant/tts` (`Deepgram flux-yue-en` via `/v2/speak`) stream speech directly from the web tier, while `/api/assistant/ask` handles general product Q&A on the Go server.
+
+## Order State Machine
+
+<OrderStateMachine />
+
+| Transition | Allowed Roles | Guard |
+|---|---|---|
+| `PLACED` → `ACCEPTED` | `restaurant` | Requires `paid_at` (`409 PAYMENT_REQUIRED` if unpaid) |
+| `PLACED` → `CANCELLED` | `customer`, `restaurant` | — |
+| `ACCEPTED` → `READY` | `restaurant` | Enqueues `dispatch:ready` |
+| `ACCEPTED` → `CANCELLED` | `restaurant` | — |
+| `READY` → `PICKED_UP` | assigned `rider` | Others receive `403 NOT_ASSIGNED_RIDER` |
+| `PICKED_UP` → `DELIVERED` | assigned `rider` | Ends active SSE tracking streams |
+
+## Deployment Topology
+
+| Component | Runtime | Storage / Upstream |
+|---|---|---|
+| Web & Voice Proxy | Vercel (`apps/web`) | Deepgram `/v1/listen`, `/v2/speak` |
+| Dispatch API & Workers | AWS ECS Fargate ARM64 (`ap-south-1`) | Neon Postgres + ElastiCache Redis |
+| Secrets & Config | AWS SSM Parameter Store (`/tomato-live/*`) | Injected into ECS task at startup |

@@ -1,0 +1,93 @@
+---
+title: Tomato Live Docs
+description: Real-time food delivery dispatch using H3 geospatial indexing, SSE live tracking, and AI support.
+---
+
+Tomato Live pairs a Go dispatch server (`apps/api`) with a Next.js 16 frontend (`apps/web`) to match orders to nearby riders over Redis H3 rings and stream delivery telemetry over Server-Sent Events.
+
+## Quick Start
+
+<Steps>
+<Step>
+### Authenticate as a customer
+
+Register a customer account or log in to receive a Bearer JWT:
+
+```bash
+curl -s -X POST http://localhost:8080/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "customer@example.com",
+    "password": "password123",
+    "role": "customer",
+    "name": "Asha"
+  }'
+```
+</Step>
+
+<Step>
+### Place an order
+
+Fetch a seeded restaurant from `GET /api/restaurants`, then create an order with an `Idempotency-Key` header:
+
+```bash
+curl -s -X POST http://localhost:8080/api/orders \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Idempotency-Key: order-001" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "restaurant_id": "<restaurant-uuid>",
+    "items": [{"name": "Masala Dosa", "qty": 1, "price": 180}],
+    "pickup_lat": 12.9716,
+    "pickup_lng": 77.5946,
+    "drop_lat": 12.9352,
+    "drop_lng": 77.6245,
+    "total": 180
+  }'
+```
+</Step>
+
+<Step>
+### Stream live tracking events
+
+Subscribe to the order's SSE endpoint for `snapshot`, `location`, `status`, `eta`, and `close` frames:
+
+```bash
+curl -N -H "Authorization: Bearer $TOKEN" \
+  http://localhost:8080/api/orders/<order-id>/track
+```
+</Step>
+</Steps>
+
+## Base URLs
+
+| Environment | URL | Notes |
+|---|---|---|
+| Local API | `http://localhost:8080` | Go HTTP + SSE server |
+| Local Web | `http://localhost:3000` | Next.js frontend and Deepgram voice routes |
+| Production API | `https://tomato-api.anasahamad.tech` | ECS Fargate behind ALB in `ap-south-1` |
+
+## Explore
+
+<Cards>
+  <Card
+    title="System Architecture"
+    description="Interactive hairline system diagram, H3 k-ring dispatch loop, and order state machine."
+    href="/docs/architecture"
+  />
+  <Card
+    title="API Overview & Auth"
+    description="JWT authentication, rate limits, error envelopes, and registration endpoints."
+    href="/docs/api/overview"
+  />
+  <Card
+    title="Orders & Live Tracking"
+    description="Order placement, idempotency, state transitions, and SSE tracking events."
+    href="/docs/api/orders"
+  />
+  <Card
+    title="Riders, Webhooks & AI"
+    description="Rider location pings, dispatch offers, payment webhooks, and AI assistants."
+    href="/docs/api/riders"
+  />
+</Cards>

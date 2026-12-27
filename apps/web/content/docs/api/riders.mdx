@@ -1,0 +1,101 @@
+---
+title: Riders & Webhooks
+description: Rider location telemetry, H3 dispatch offers, payment webhooks, and eval seeding.
+---
+
+## Rider Telemetry & Offers
+
+<ApiEndpoint
+  method="POST"
+  path="/api/riders/{id}/location"
+  auth="Bearer JWT (owning rider)"
+  summary="Report live GPS telemetry. Updates the rider's H3 cell in Redis and fans out to SSE listeners."
+/>
+
+| Field | Type | Required | Range |
+|---|---|---|---|
+| `lat` | `number` | yes | `-90` to `90` |
+| `lng` | `number` | yes | `-180` to `180` |
+| `heading` | `number` | no | `0` to `360` |
+| `speed_mps` | `number` | no | `>= 0` |
+| `accuracy_m` | `number` | no | `>= 0` |
+
+Returns `204 No Content` when stored.
+
+<ApiEndpoint
+  method="GET"
+  path="/api/riders/{id}/offers"
+  auth="Bearer JWT (or open when ENABLE_EVAL_HOOKS=true)"
+  summary="List pending dispatch offers for a rider."
+/>
+
+```json title="Response"
+{
+  "offers": [
+    {
+      "offer_id": "a9f3e210-...",
+      "order_id": "c48b1120-..."
+    }
+  ]
+}
+```
+
+<ApiEndpoint
+  method="POST"
+  path="/api/riders/{id}/offers/{offerId}/accept"
+  auth="Bearer JWT (owning rider)"
+  summary="Accept a dispatch offer and assign the order to this rider."
+/>
+
+| Status | Error Code | Meaning |
+|---|---|---|
+| `200` | — | Assigned (`{"ok": true, "order_id": "...", "offer_id": "..."}`) |
+| `403` | `FORBIDDEN` | Rider or offer belongs to another user |
+| `409` | `ALREADY_ASSIGNED` | Another rider claimed the order first |
+| `409` | `RIDER_FULL` | Rider reached concurrent capacity |
+| `410` | `OFFER_EXPIRED` | Offer TTL (`30 s`) elapsed or offer already used |
+
+## Payment Webhook
+
+<ApiEndpoint
+  method="POST"
+  path="/api/payments/webhook"
+  auth="HMAC-SHA256 (X-Signature)"
+  summary="Process signed payment.succeeded events idempotently."
+/>
+
+Sign the raw request body using `PAYMENT_WEBHOOK_SECRET`:
+
+```text
+X-Signature: t=<unix-seconds>,v1=<hex HMAC-SHA256(secret, "<t>.<raw-body>")>
+```
+
+```json title="Request"
+{
+  "id": "evt_123",
+  "type": "payment.succeeded",
+  "data": {
+    "order_id": "<order-uuid>",
+    "amount": 180
+  }
+}
+```
+
+Redeliveries with the same event `id` return `200` with `{"ok": true, "duplicate": true}`.
+
+## Eval Actor Seeding
+
+<ApiEndpoint
+  method="POST"
+  path="/api/eval/actors"
+  auth="Public when ENABLE_EVAL_HOOKS=true (404 otherwise)"
+  summary="Bulk-create test riders, restaurants, and customers near a coordinate."
+/>
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `riders` | `integer` | no | `0` to `2000` |
+| `restaurants` | `integer` | no | `0` to `2000` |
+| `customers` | `integer` | no | `0` to `2000` |
+| `near` | `object` | yes | `{"lat": number, "lng": number}` |
+| `rider_capacity` | `integer` | no | `1` to `10` (default `2`) |

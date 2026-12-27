@@ -61,9 +61,8 @@
   --shadow-md: 0 1px 2px oklch(0 0 0 / 0.04);
 }
 
-/* Saleor-matched tokens. .dark mirrors :root: the site is light-only. */
-:root,
-.dark {
+/* Saleor-matched light tokens (main site is light-only; DocsThemeGuard enables .dark only inside /docs). */
+:root {
   --background: #fffef8;
   --foreground: #161819;
   --card: #ffffff;
@@ -82,6 +81,22 @@
   --border: #ebebeb;
   --input: #ebebeb;
   --ring: #161819;
+  --sidebar: #f9f8f2;
+  --sidebar-foreground: #161819;
+  --sidebar-border: #ebebeb;
+  --sidebar-accent: #f5f4ed;
+  --sidebar-accent-foreground: #161819;
+  --sidebar-ring: #161819;
+  --sidebar-primary-foreground: #161819;
+  --hl-surface: #fffef8;
+  --hl-shadow: #f5f4ed;
+  --hl-shadow-active: #fde68a;
+  --hl-ink: #161819;
+  --hl-muted: #59636d;
+  --hl-border: #b1b1b1;
+  --hl-crease: #ebebeb;
+  --hl-red: #e23b33;
+  --hl-amber: #d97706;
   --warm: oklch(0.55 0.12 65);
   --cool: oklch(0.55 0.07 230);
   --chart-1: #fde68a;
@@ -90,6 +105,44 @@
   --chart-4: #b1b1b1;
   --chart-5: #e0dfdc;
   --radius: 0.5rem;
+}
+
+.dark {
+  --background: #0c0d10;
+  --foreground: #f3f4f6;
+  --card: #13151a;
+  --card-foreground: #f3f4f6;
+  --popover: #13151a;
+  --popover-foreground: #f3f4f6;
+  --primary: #f3f4f6;
+  --primary-foreground: #13151a;
+  --secondary: #1b1e25;
+  --secondary-foreground: #f3f4f6;
+  --muted: #1b1e25;
+  --muted-foreground: #9ca3af;
+  --accent: #262a33;
+  --accent-foreground: #f3f4f6;
+  --destructive: oklch(0.65 0.2 27);
+  --border: #262a33;
+  --input: #262a33;
+  --ring: #d1d5db;
+  --sidebar: #101216;
+  --sidebar-foreground: #e5e7eb;
+  --sidebar-border: #232730;
+  --sidebar-accent: #1b1e25;
+  --sidebar-accent-foreground: #f3f4f6;
+  --sidebar-ring: #d1d5db;
+  --sidebar-primary-foreground: #f3f4f6;
+  --hl-surface: #13151a;
+  --hl-shadow: #1b1e25;
+  --hl-shadow-active: rgba(253, 230, 138, 0.22);
+  --hl-ink: #f3f4f6;
+  --hl-muted: #9ca3af;
+  --hl-border: #3a404c;
+  --hl-crease: #262a33;
+  --hl-red: #f87171;
+  --hl-amber: #fbbf24;
+  color-scheme: dark;
 }
 
 @layer base {
@@ -174,6 +227,18 @@
       linear-gradient(to right, oklch(0.18 0.01 50 / 0.05) 1px, transparent 1px),
       linear-gradient(to bottom, oklch(0.18 0.01 50 / 0.05) 1px, transparent 1px);
     background-size: 16px 16px;
+  }
+
+  .dark .bg-hairline {
+    background-image:
+      linear-gradient(to right, oklch(0.95 0 0 / 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, oklch(0.95 0 0 / 0.06) 1px, transparent 1px);
+  }
+
+  .dark .bg-hairline-dense {
+    background-image:
+      linear-gradient(to right, oklch(0.95 0 0 / 0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, oklch(0.95 0 0 / 0.07) 1px, transparent 1px);
   }
 
   .mask-fade-b {
@@ -313,3 +378,5 @@
   }
   .animate-marquee { animation: none; }
 }
+@import 'fumadocs-ui/css/shadcn.css';
+@import 'fumadocs-ui/css/preset.css';

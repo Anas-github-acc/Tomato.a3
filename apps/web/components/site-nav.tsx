@@ -14,6 +14,7 @@ const LINKS = [
   ["Platform", "/#platform"],
   ["Dispatch Engine", "/#engine"],
   ["Benchmarks", "/#benchmarks"],
+  ["Docs", "/docs"],
   ["Repository", REPO_URL],
 ];
 
