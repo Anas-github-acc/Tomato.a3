@@ -30,14 +30,14 @@ function subscribe(listener: () => void) {
 
 function getSnapshot(): DocsTheme {
   try {
-    return window.localStorage.getItem(STORAGE_KEY) === "dark" ? "dark" : "light";
+    return window.localStorage.getItem(STORAGE_KEY) === "light" ? "light" : "dark";
   } catch {
-    return "light";
+    return "dark";
   }
 }
 
 function getServerSnapshot(): DocsTheme {
-  return "light";
+  return "dark";
 }
 
 function writeTheme(next: DocsTheme) {
@@ -64,7 +64,7 @@ const DocsThemeContext = createContext<DocsThemeContextValue>({
 });
 
 /**
- * Manages Light/Dark theme strictly inside /docs (defaulting to light)
+ * Manages Light/Dark theme strictly inside /docs (defaulting to dark)
  * without injecting next-themes inline <script> tags, and restores light mode
  * on <html> when navigating back to the main site.
  */
@@ -125,7 +125,7 @@ const noopSubscribe = () => () => {};
 export function DocsThemeToggle({ className }: { className?: string }) {
   const { theme, setTheme } = useContext(DocsThemeContext);
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
-  const active = mounted ? theme : "light";
+  const active = mounted ? theme : "dark";
 
   return (
     <div
