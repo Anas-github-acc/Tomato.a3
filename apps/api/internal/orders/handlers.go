@@ -14,18 +14,31 @@ import (
 const maxIdempotencyKeyLen = 255
 
 type Handler struct {
-	svc    Service
-	tokens *auth.Tokens
+	svc         Service
+	restaurants restaurantLister
+	tokens      *auth.Tokens
 }
 
 func NewHandler(svc Service, tokens *auth.Tokens) *Handler {
-	return &Handler{svc: svc, tokens: tokens}
+	// The Service from NewService also lists restaurants.
+	return &Handler{svc: svc, restaurants: svc.(restaurantLister), tokens: tokens}
 }
 
 func (h *Handler) Routes(r chi.Router, createMW ...func(http.Handler) http.Handler) {
+	// Public, so the order page can prefetch before sign-in.
+	r.Get("/api/restaurants", h.listRestaurants)
 	r.With(h.tokens.RequireRole(auth.RoleCustomer)).With(createMW...).Post("/api/orders", h.create)
 	r.With(h.tokens.RequireRole()).Post("/api/orders/{id}/status", h.updateStatus)
 	r.With(h.tokens.RequireRole()).Get("/api/orders/{id}", h.get)
+}
+
+func (h *Handler) listRestaurants(w http.ResponseWriter, r *http.Request) {
+	list, err := h.restaurants.ListRestaurants(r.Context())
+	if err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string][]RestaurantListing{"restaurants": list})
 }
 
 func (h *Handler) create(w http.ResponseWriter, r *http.Request) {

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -9,12 +10,18 @@ import {
   useState,
   useSyncExternalStore,
   type FormEvent,
-  type InputHTMLAttributes,
 } from "react";
 import { ArrowRight, Loader2, Plus, X } from "lucide-react";
 import { ApiError } from "@/lib/api/fetch";
 import { getUser, logout } from "@/lib/auth/client";
 import { createOrder } from "@/lib/order/create";
+import { fetchRestaurants, type Restaurant } from "@/lib/order/restaurants";
+
+// maplibre is browser-only.
+const MapPicker = dynamic(() => import("@/components/order/map-picker").then((m) => m.MapPicker), {
+  ssr: false,
+  loading: () => <div className="h-[320px] w-full animate-pulse rounded-lg border border-border bg-muted" />,
+});
 
 const LOGIN_PATH = "/login?next=/order/new";
 const MAX_ITEMS = 10;
@@ -42,10 +49,12 @@ export function CreateOrderForm() {
   // undefined until the browser session can be read, null when signed out.
   const role = useSyncExternalStore(subscribe, readRole, readServerRole);
 
-  const [restaurantId, setRestaurantId] = useState("");
+  const [restaurants, setRestaurants] = useState<Restaurant[] | null>(null);
+  const [restaurantsFailed, setRestaurantsFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [selectedRestaurantId, setSelectedRestaurantId] = useState("");
   const [items, setItems] = useState<ItemRow[]>(INITIAL_ITEMS);
-  const [pickup, setPickup] = useState({ lat: "12.9719", lng: "77.5937" });
-  const [drop, setDrop] = useState({ lat: "12.9755", lng: "77.5998" });
+  const [drop, setDrop] = useState<{ lat: number; lng: number } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [forbidden, setForbidden] = useState(false);
@@ -55,8 +64,33 @@ export function CreateOrderForm() {
     if (role === null) router.push(LOGIN_PATH);
   }, [role, router]);
 
+  useEffect(() => {
+    let stale = false;
+    fetchRestaurants().then(
+      (list) => {
+        if (!stale) setRestaurants(list);
+      },
+      () => {
+        if (!stale) setRestaurantsFailed(true);
+      },
+    );
+    return () => {
+      stale = true;
+    };
+  }, [attempt]);
+
   // The router keeps this page's state after navigating away.
   useLayoutEffect(() => () => setLoading(false), []);
+
+  const selectedRestaurant = restaurants?.find((r) => r.id === selectedRestaurantId);
+  const pickup = selectedRestaurant
+    ? { lat: selectedRestaurant.lat, lng: selectedRestaurant.lng, label: selectedRestaurant.name }
+    : null;
+
+  const retryRestaurants = () => {
+    setRestaurantsFailed(false);
+    setAttempt((n) => n + 1);
+  };
 
   const total =
     Math.round(items.reduce((acc, i) => acc + Number(i.qty) * Number(i.price), 0) * 100) / 100;
@@ -76,21 +110,22 @@ export function CreateOrderForm() {
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!selectedRestaurant || !drop) return;
     setError(null);
     setForbidden(false);
     setLoading(true);
     try {
       const order = await createOrder({
-        restaurant_id: restaurantId.trim(),
+        restaurant_id: selectedRestaurantId,
         items: items.map((i) => ({
           name: i.name.trim(),
           qty: Number(i.qty),
           price: Number(i.price),
         })),
-        pickup_lat: Number(pickup.lat),
-        pickup_lng: Number(pickup.lng),
-        drop_lat: Number(drop.lat),
-        drop_lng: Number(drop.lng),
+        pickup_lat: selectedRestaurant.lat,
+        pickup_lng: selectedRestaurant.lng,
+        drop_lat: drop.lat,
+        drop_lng: drop.lng,
         total,
       });
       router.push(`/order/${order.id}`);
@@ -133,24 +168,38 @@ export function CreateOrderForm() {
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="space-y-1.5">
         <label htmlFor="restaurant_id" className="text-xs font-medium text-foreground">
-          Restaurant ID
+          Restaurant
         </label>
-        <input
+        <select
           id="restaurant_id"
-          type="text"
           required
-          pattern="\s*[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\s*"
-          title="A UUID, like 123e4567-e89b-12d3-a456-426614174000"
-          placeholder="00000000-0000-0000-0000-000000000000"
-          autoComplete="off"
-          spellCheck={false}
-          value={restaurantId}
-          onChange={(e) => setRestaurantId(e.target.value)}
-          className={`${INPUT_CLASS} font-mono`}
-        />
-        <p className="text-[11px] text-muted-foreground">
-          Paste a restaurant&apos;s UUID. In a real build, this is a picker.
-        </p>
+          disabled={!restaurants?.length}
+          value={selectedRestaurantId}
+          onChange={(e) => setSelectedRestaurantId(e.target.value)}
+          className={`${INPUT_CLASS} disabled:cursor-not-allowed disabled:opacity-60`}
+        >
+          <option value="" disabled>
+            {restaurants === null && !restaurantsFailed ? "Loading restaurants…" : "Choose a restaurant"}
+          </option>
+          {restaurants?.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.name}
+            </option>
+          ))}
+        </select>
+        {restaurantsFailed && (
+          <p role="alert" className="text-[11px] text-red-700">
+            Couldn&apos;t load restaurants.{" "}
+            <button type="button" onClick={retryRestaurants} className="font-medium underline underline-offset-4">
+              Retry
+            </button>
+          </p>
+        )}
+        {restaurants?.length === 0 && (
+          <p className="text-[11px] text-muted-foreground">
+            No restaurants are listed yet. Ask an admin to seed some, or run the simulator once.
+          </p>
+        )}
       </div>
 
       <fieldset className="space-y-2">
@@ -212,34 +261,19 @@ export function CreateOrderForm() {
         </button>
       </fieldset>
 
-      {(
-        [
-          ["pickup", "Pickup", pickup, setPickup],
-          ["drop", "Drop", drop, setDrop],
-        ] as const
-      ).map(([id, label, point, setPoint]) => (
-        <fieldset key={id}>
-          <legend className="mb-2 text-xs font-medium text-foreground">{label}</legend>
-          <div className="grid grid-cols-2 gap-3">
-            <CoordinateField
-              id={`${id}_lat`}
-              label="Latitude"
-              min={-90}
-              max={90}
-              value={point.lat}
-              onChange={(e) => setPoint({ ...point, lat: e.target.value })}
-            />
-            <CoordinateField
-              id={`${id}_lng`}
-              label="Longitude"
-              min={-180}
-              max={180}
-              value={point.lng}
-              onChange={(e) => setPoint({ ...point, lng: e.target.value })}
-            />
-          </div>
-        </fieldset>
-      ))}
+      {pickup && (
+        <p className="rounded-md border border-border bg-muted px-3 py-2 font-mono text-[11px] text-foreground">
+          Pickup · {pickup.label} · {pickup.lat.toFixed(4)}, {pickup.lng.toFixed(4)}
+        </p>
+      )}
+
+      <fieldset className="space-y-2">
+        <legend className="mb-2 text-xs font-medium text-foreground">Delivery address</legend>
+        <MapPicker pickup={pickup} drop={drop} onDropChange={setDrop} />
+        <p aria-live="polite" className="font-mono text-[11px] text-muted-foreground">
+          {drop ? `${drop.lat.toFixed(4)}, ${drop.lng.toFixed(4)}` : "Click on the map to pick a spot"}
+        </p>
+      </fieldset>
 
       <div className="flex items-baseline justify-between border-t border-border pt-4">
         <span className="text-mono-eyebrow text-muted-foreground">Total</span>
@@ -259,7 +293,7 @@ export function CreateOrderForm() {
 
       <button
         type="submit"
-        disabled={loading}
+        disabled={loading || !selectedRestaurant || !drop}
         className="group inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-medium text-primary-foreground shadow-sm transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-80"
       >
         {loading ? (
@@ -275,20 +309,5 @@ export function CreateOrderForm() {
         )}
       </button>
     </form>
-  );
-}
-
-function CoordinateField({
-  id,
-  label,
-  ...props
-}: InputHTMLAttributes<HTMLInputElement> & { id: string; label: string }) {
-  return (
-    <div className="space-y-1.5">
-      <label htmlFor={id} className="text-[11px] text-muted-foreground">
-        {label}
-      </label>
-      <input id={id} type="number" step="any" required className={INPUT_CLASS} {...props} />
-    </div>
   );
 }

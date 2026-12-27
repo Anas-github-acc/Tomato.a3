@@ -44,3 +44,13 @@ func getByID(ctx context.Context, q querier, id uuid.UUID) (Order, error) {
 func getForUpdate(ctx context.Context, tx pgx.Tx, id uuid.UUID) (Order, error) {
 	return queryOrder(ctx, tx, `WHERE o.id = $1 FOR UPDATE OF o`, id)
 }
+
+// ListRestaurants returns up to 200 restaurants by name.
+func (s *service) ListRestaurants(ctx context.Context) ([]RestaurantListing, error) {
+	rows, err := s.pool.Query(ctx, `SELECT id, name, lat, lng FROM restaurants ORDER BY name ASC LIMIT 200`)
+	if err != nil {
+		return nil, err
+	}
+	// CollectRows returns an empty, non-nil slice for no rows, so JSON gets [].
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[RestaurantListing])
+}
