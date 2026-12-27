@@ -12,6 +12,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/Anas-github-acc/Tomato.a3/apps/api/docs"
+	"github.com/Anas-github-acc/Tomato.a3/apps/api/internal/assistant"
 	"github.com/Anas-github-acc/Tomato.a3/apps/api/internal/auth"
 	"github.com/Anas-github-acc/Tomato.a3/apps/api/internal/config"
 	"github.com/Anas-github-acc/Tomato.a3/apps/api/internal/dispatch"
@@ -46,6 +47,8 @@ func New(cfg config.Config, pool *pgxpool.Pool, rdb *redis.Client) http.Handler 
 	orders.NewHandler(orderService, tokens).Routes(r, limit("orders", cfg.RateLimitPerMinAuth))
 	dispatcher.Routes(r, tokens, orderService)
 	support.NewHandler(support.NewService(cfg, pool, dispatcher), orderService, tokens).Routes(r, limit("support", cfg.RateLimitPerMinAuth))
+	// Public homepage voice assistant: general Q&A plus Deepgram STT/TTS proxy.
+	assistant.NewHandler(assistant.NewService(cfg)).Routes(r, limit("assistant", cfg.RateLimitPerMinPublic))
 	riders.NewHandler(pool, rdb, tokens, cfg.H3Resolution, cfg.EnableEvalHooks).Routes(r)
 	payments.NewHandler(pool, cfg.PaymentWebhookSecret,
 		time.Duration(cfg.PaymentWebhookMaxSkewSec)*time.Second).

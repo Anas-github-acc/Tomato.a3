@@ -211,6 +211,9 @@
   .drift { animation: drift 8s ease-in-out infinite alternate; }
   .caret { border-right: 1.5px solid currentColor; animation: caret 1.06s step-end infinite; }
   .bob { animation: bob 3.2s ease-in-out infinite; }
+  .orb-jump-1 { animation: orb-jump-1 2.2s cubic-bezier(.22,1,.36,1) infinite; transform-origin: center bottom; }
+  .orb-jump-2 { animation: orb-jump-2 1.6s cubic-bezier(.22,1,.36,1) infinite; transform-origin: center bottom; }
+  .orb-jump-3 { animation: orb-jump-3 1.15s cubic-bezier(.22,1,.36,1) infinite; transform-origin: center bottom; }
   .animate-marquee { animation: marquee 64s linear infinite; }
   .blink { animation: caret-fill 1.06s step-end infinite; }
 
@@ -271,6 +274,30 @@
 @keyframes caret { 50% { border-color: transparent; } }
 @keyframes caret-fill { 50% { opacity: 0; } }
 @keyframes bob { 50% { transform: translateY(-5px); } }
+@keyframes orb-jump-1 {
+  0%, 44%, 100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+  8%  { transform: translate3d(0, 5px, 0) scale(1.04, 0.96); }
+  20% { transform: translate3d(0, -42px, 0) scale(0.96, 1.05); }
+  30% { transform: translate3d(0, 0, 0) scale(1.03, 0.97); }
+  36% { transform: translate3d(0, -16px, 0) scale(0.99, 1.02); }
+}
+@keyframes orb-jump-2 {
+  0%, 58%, 100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+  9%  { transform: translate3d(0, 7px, 0) scale(1.06, 0.94); }
+  22% { transform: translate3d(0, -76px, 0) scale(0.93, 1.07); }
+  34% { transform: translate3d(0, 2px, 0) scale(1.05, 0.95); }
+  44% { transform: translate3d(0, -34px, 0) scale(0.97, 1.04); }
+  52% { transform: translate3d(0, 0, 0) scale(1.02, 0.98); }
+}
+@keyframes orb-jump-3 {
+  0%, 74%, 100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+  8%  { transform: translate3d(0, 10px, 0) scale(1.09, 0.91); }
+  20% { transform: translate3d(0, -116px, 0) scale(0.9, 1.1); }
+  32% { transform: translate3d(0, 5px, 0) scale(1.07, 0.93); }
+  44% { transform: translate3d(0, -64px, 0) scale(0.94, 1.06); }
+  54% { transform: translate3d(0, 3px, 0) scale(1.05, 0.95); }
+  64% { transform: translate3d(0, -26px, 0) scale(0.97, 1.03); }
+}
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

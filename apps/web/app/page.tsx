@@ -16,6 +16,7 @@ import { MadeToMeasure } from "@/components/sections/made-to-measure";
 import { FadeOut } from "@/components/sections/fade-out";
 import { Footer } from "@/components/sections/footer";
 import { ScrollJourney } from "@/components/scroll-journey";
+import { VoiceAssistant } from "@/components/assistant/voice-assistant";
 import { REPO_URL } from "@/lib/github";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
@@ -73,6 +74,7 @@ export default function Home() {
       </main>
       <Footer />
       <ScrollJourney />
+      <VoiceAssistant />
     </>
   );
 }

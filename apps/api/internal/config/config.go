@@ -46,6 +46,14 @@ type Config struct {
 	AISupportTimeoutSec int    `env:"AI_SUPPORT_TIMEOUT_SEC" envDefault:"15"`
 	AISupportMaxTokens  int    `env:"AI_SUPPORT_MAX_TOKENS" envDefault:"1024"`
 
+	// Deepgram powers the public homepage voice assistant's speech-to-text
+	// (listen) and text-to-speech (speak). Empty keys disable those endpoints.
+	DeepgramAPIKey          string `env:"DEEPGRAM_API_KEY"`
+	DeepgramSTTModel        string `env:"DEEPGRAM_STT_MODEL" envDefault:"nova-2"`
+	DeepgramTTSModel        string `env:"DEEPGRAM_TTS_MODEL" envDefault:"flux-yue-en"`
+	DeepgramTTSSpeed        string `env:"DEEPGRAM_TTS_SPEED" envDefault:"1"`
+	DeepgramTTSExpressivity string `env:"DEEPGRAM_TTS_EXPRESSIVITY" envDefault:"0"`
+
 	SSEHeartbeatSec            int `env:"SSE_HEARTBEAT_SEC" envDefault:"15"`
 	TrackingPublishIntervalSec int `env:"TRACKING_PUBLISH_INTERVAL_SEC" envDefault:"5"`
 
