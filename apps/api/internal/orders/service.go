@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -36,10 +37,13 @@ type service struct {
 	pool *pgxpool.Pool
 	// onTransition runs after a status change commits; nil is allowed.
 	onTransition func(context.Context, Order)
+	// demoAutoDispatch marks new orders paid and READY, skipping restaurant and payment.
+	demoAutoDispatch bool
+	log              *slog.Logger
 }
 
-func NewService(pool *pgxpool.Pool, onTransition func(context.Context, Order)) Service {
-	return &service{pool: pool, onTransition: onTransition}
+func NewService(pool *pgxpool.Pool, onTransition func(context.Context, Order), autoDispatch bool, log *slog.Logger) Service {
+	return &service{pool: pool, onTransition: onTransition, demoAutoDispatch: autoDispatch, log: log}
 }
 
 var (
@@ -75,8 +79,32 @@ func (s *service) Create(ctx context.Context, actor auth.AuthContext, in CreateI
 		o, err := queryOrder(ctx, s.pool, `WHERE o.customer_id = $1 AND o.idempotency_key = $2`, actor.UserID, key)
 		return o, false, err
 	}
+	if s.demoAutoDispatch {
+		o, err := s.autoDispatch(ctx, id)
+		return o, true, err
+	}
 	o, err := getByID(ctx, s.pool, id)
 	return o, true, err
+}
+
+// autoDispatch moves a freshly placed order to READY and notifies dispatch.
+func (s *service) autoDispatch(ctx context.Context, id uuid.UUID) (Order, error) {
+	tag, err := s.pool.Exec(ctx, `
+		UPDATE orders SET status = 'READY', paid_at = COALESCE(paid_at, now()),
+		                  ready_at = now(), updated_at = now()
+		WHERE id = $1 AND status = 'PLACED'`, id)
+	if err != nil {
+		return Order{}, err
+	}
+	o, err := getByID(ctx, s.pool, id)
+	if err != nil || tag.RowsAffected() == 0 {
+		return o, err
+	}
+	s.log.Info("demo auto-dispatch: advanced order to READY", "order_id", id)
+	if s.onTransition != nil {
+		s.onTransition(ctx, o)
+	}
+	return o, nil
 }
 
 func (s *service) Get(ctx context.Context, actor auth.AuthContext, id uuid.UUID) (Order, error) {

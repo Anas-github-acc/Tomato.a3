@@ -39,7 +39,7 @@ func New(cfg config.Config, pool *pgxpool.Pool, rdb *redis.Client) http.Handler 
 	if rdb != nil {
 		onTransition = dispatcher.OrderChanged
 	}
-	orderService := orders.NewService(pool, onTransition)
+	orderService := orders.NewService(pool, onTransition, cfg.DemoAutoDispatch, slog.Default())
 	limit := func(routeKey string, rpm int) func(http.Handler) http.Handler {
 		return ratelimit.Middleware(rdb, rpm, slog.Default(), routeKey)
 	}

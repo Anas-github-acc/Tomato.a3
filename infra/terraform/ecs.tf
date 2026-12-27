@@ -45,6 +45,7 @@ resource "aws_ecs_task_definition" "app" {
           PORT                        = tostring(local.container_port)
           LOG_LEVEL                   = "info"
           ENABLE_EVAL_HOOKS           = var.enable_eval_hooks
+          DEMO_AUTO_DISPATCH          = var.demo_auto_dispatch
           H3_RESOLUTION               = "9"
           DISPATCH_RADIUS_METERS      = "3000"
           DISPATCH_OFFER_TIMEOUT_SEC  = "30"

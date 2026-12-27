@@ -50,6 +50,8 @@ type Config struct {
 	TrackingPublishIntervalSec int `env:"TRACKING_PUBLISH_INTERVAL_SEC" envDefault:"5"`
 
 	EnableEvalHooks bool `env:"ENABLE_EVAL_HOOKS" envDefault:"false"`
+	// Advances new orders straight to READY; for demos with no restaurant UI or payments.
+	DemoAutoDispatch bool `env:"DEMO_AUTO_DISPATCH" envDefault:"false"`
 
 	RateLimitPerMinPublic int `env:"RATE_LIMIT_PER_MIN_PUBLIC" envDefault:"60"`
 	RateLimitPerMinAuth   int `env:"RATE_LIMIT_PER_MIN_AUTH" envDefault:"600"`

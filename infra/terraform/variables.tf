@@ -59,6 +59,11 @@ variable "enable_eval_hooks" {
   default = "true"
 }
 
+variable "demo_auto_dispatch" {
+  type    = string
+  default = "true"
+}
+
 variable "desired_count" {
   type    = number
   default = 1
