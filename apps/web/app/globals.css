@@ -180,6 +180,10 @@
     mask-image: linear-gradient(to bottom, black 70%, transparent 100%);
   }
 
+  .mask-fade-t {
+    mask-image: linear-gradient(to bottom, transparent 0%, black 40px, black 100%);
+  }
+
   .live-dot {
     position: relative;
     display: inline-block;
@@ -207,6 +211,7 @@
 @layer components {
   .fade-up { animation: fade-up .6s ease-out .1s both; }
   .word-in { display: inline-block; animation: word-in .42s cubic-bezier(.22,1,.36,1) both; }
+  .char-in { display: inline-block; animation: char-in .14s cubic-bezier(.22,1,.36,1) both; }
   .pill-in { animation: pill-in .8s cubic-bezier(.22,1,.36,1) both; }
   .drift { animation: drift 8s ease-in-out infinite alternate; }
   .caret { border-right: 1.5px solid currentColor; animation: caret 1.06s step-end infinite; }
@@ -269,6 +274,7 @@
 }
 @keyframes fade-up { from { opacity: 0; transform: translateY(20px); } }
 @keyframes word-in { from { opacity: 0; transform: translateY(4px); } }
+@keyframes char-in { from { opacity: 0; transform: translateY(3px); } }
 @keyframes pill-in { from { opacity: 0; filter: blur(4px); } }
 @keyframes drift { from { transform: translate3d(-3%, -2%, 0); } to { transform: translate3d(3%, 2%, 0); } }
 @keyframes caret { 50% { border-color: transparent; } }

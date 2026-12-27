@@ -44,10 +44,14 @@ const ORB_PX = 224;
 const SMALL_PX = 76;
 const MARGIN_RIGHT = 72;
 const MARGIN_BOTTOM = 52;
-const SILENCE_MS = 1800;
-const VAD_THRESHOLD = 0.045;
-const VAD_SILENCE_MS = 1400;
+const SILENCE_MS = 5000;
+const VAD_MIN_RMS = 0.03;
+const VAD_SILENCE_MS = 5000;
+const VAD_INTERIM_MS = 950;
 const VAD_RECYCLE_MS = 4000;
+const INTERRUPT_RMS = 0.02;
+const INTERRUPT_MS = 1000;
+const INTERRUPT_GAP_MS = 800;
 // Connecting trace runs at 0.42 rev/s (~2.38s/round), so 6s is ~2.5 rounds.
 const CONNECT_MS = 6000;
 const IDLE_MS = 3000;
@@ -95,10 +99,50 @@ const cornerPosition = (stage: HTMLElement): Position => ({
   s: SMALL_PX / stage.offsetHeight,
 });
 
+/** Reveals incoming listening transcript character by character without re-animating prior chars. */
+const CharText: FC<{ text: string }> = ({ text }) => {
+  const [shown, setShown] = useState(0);
+
+  useEffect(() => {
+    if (shown === text.length) return;
+    const delay = shown > text.length ? 0 : 18;
+    const timer = window.setTimeout(() => {
+      setShown((prev) => (prev > text.length ? text.length : Math.min(text.length, prev + 1)));
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [text, shown]);
+
+  const visible = text.slice(0, shown);
+  const words: Array<{ word: string; start: number }> = [];
+  let cursor = 0;
+  for (const word of visible.split(" ")) {
+    words.push({ word, start: cursor });
+    cursor += word.length + 1;
+  }
+
+  return (
+    <p className="text-foreground/80">
+      {words.map(({ word, start }, wi) => (
+        <span key={wi}>
+          <span className="inline-block whitespace-nowrap">
+            {Array.from(word).map((ch, ci) => (
+              <span key={start + ci} className="char-in">
+                {ch}
+              </span>
+            ))}
+          </span>
+          {wi < words.length - 1 ? " " : ""}
+        </span>
+      ))}
+    </p>
+  );
+};
+
 export const VoiceAssistant: FC = () => {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const backdropRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const scrollContentRef = useRef<HTMLDivElement | null>(null);
 
   const positionRef = useRef<Position>(CENTER);
   const glideRafRef = useRef<number>(0);
@@ -107,9 +151,13 @@ export const VoiceAssistant: FC = () => {
   const streamRef = useRef<MediaStream | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
-  const freqDataRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
+  const timeDataRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const stopSpeakRef = useRef<(() => void) | null>(null);
   const voiceEnabledRef = useRef(false);
+  const greetingBlobRef = useRef<Blob | null>(null);
+  const greetingFetchRef = useRef<Promise<Blob | null> | null>(null);
+  const warmedRef = useRef(false);
 
   // Speech recognition & MediaRecorder fallback
   const recRef = useRef<SpeechRecognitionLike | null>(null);
@@ -118,6 +166,7 @@ export const VoiceAssistant: FC = () => {
   const silenceRef = useRef<number | undefined>(undefined);
   const restartRef = useRef<number | undefined>(undefined);
   const transcriptRef = useRef("");
+  const srDeliveredRef = useRef(false);
   const blockedRef = useRef(false);
   const srFailedRef = useRef(false);
 
@@ -154,6 +203,21 @@ export const VoiceAssistant: FC = () => {
     if (caps.voice) voiceEnabledRef.current = true;
     return caps.voice;
   }, []);
+
+  const prefetchGreeting = useCallback(async (): Promise<Blob | null> => {
+    if (greetingBlobRef.current) return greetingBlobRef.current;
+    if (!(await checkVoice())) return null;
+    greetingFetchRef.current ??= synthesize(GREETING)
+      .then((blob) => {
+        greetingBlobRef.current = blob;
+        return blob;
+      })
+      .catch(() => {
+        greetingFetchRef.current = null;
+        return null;
+      });
+    return greetingFetchRef.current;
+  }, [checkVoice]);
 
   /* -------------------- geometry and glide -------------------------- */
   const place = useCallback((p: Position) => {
@@ -272,6 +336,12 @@ export const VoiceAssistant: FC = () => {
     };
   }, [mode, engaged]);
 
+  useEffect(() => {
+    if (mode !== "idle" || warmedRef.current) return;
+    warmedRef.current = true;
+    void prefetchGreeting();
+  }, [mode, prefetchGreeting]);
+
   /* -------------------- teardown ------------------------------------ */
   const stopRecognition = useCallback(() => {
     window.clearTimeout(restartRef.current);
@@ -304,12 +374,15 @@ export const VoiceAssistant: FC = () => {
     window.clearTimeout(silenceRef.current);
     stopRecognition();
     stopRecorder();
+    stopSpeakRef.current?.();
+    stopSpeakRef.current = null;
     audioRef.current?.pause();
     audioRef.current = null;
     window.speechSynthesis?.cancel();
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
     analyserRef.current = null;
+    timeDataRef.current = null;
     setMicReady(false);
     void audioCtxRef.current?.close();
     audioCtxRef.current = null;
@@ -324,24 +397,125 @@ export const VoiceAssistant: FC = () => {
   );
 
   /* -------------------- speaking ------------------------------------ */
-  /** Resolves when playback ends. Deepgram when configured, else the browser voice. */
+  /** Resolves when playback ends. Deepgram (cached greeting / MSE streaming) else browser voice. */
   const speak = useCallback(
     async (text: string, session: number) => {
       if (await checkVoice()) {
         try {
-          const blob = await synthesize(text);
-          if (session !== sessionRef.current) return;
-          const url = URL.createObjectURL(blob);
-          const audio = new Audio(url);
+          if (text === GREETING) {
+            const cached = greetingBlobRef.current ?? (await prefetchGreeting());
+            if (session !== sessionRef.current) return;
+            if (cached) {
+              const url = URL.createObjectURL(cached);
+              const audio = new Audio(url);
+              audioRef.current = audio;
+              try {
+                await new Promise<void>((resolve, reject) => {
+                  stopSpeakRef.current = () => {
+                    audio.onended = audio.onerror = null;
+                    audio.pause();
+                    audio.removeAttribute("src");
+                    audio.load();
+                    resolve();
+                  };
+                  audio.onended = () => resolve();
+                  audio.onerror = () => reject(new Error("Audio playback failed"));
+                  audio.play().catch(reject);
+                });
+              } finally {
+                stopSpeakRef.current = null;
+                URL.revokeObjectURL(url);
+              }
+              return;
+            }
+          }
+
+          // Stream via MediaSource when supported so Chrome plays the very first MP3 chunk immediately.
+          const streamUrl = `/api/assistant/tts?text=${encodeURIComponent(text)}`;
+          if (typeof MediaSource !== "undefined" && MediaSource.isTypeSupported("audio/mpeg")) {
+            const res = await fetch(streamUrl);
+            if (!res.ok || !res.body) throw new Error("TTS stream failed");
+            if (session !== sessionRef.current) {
+              void res.body.cancel();
+              return;
+            }
+            const ms = new MediaSource();
+            const objUrl = URL.createObjectURL(ms);
+            const audio = new Audio(objUrl);
+            audioRef.current = audio;
+            const reader = res.body.getReader();
+            try {
+              await new Promise<void>((resolve, reject) => {
+                let aborted = false;
+                stopSpeakRef.current = () => {
+                  aborted = true;
+                  audio.onended = audio.onerror = null;
+                  audio.pause();
+                  audio.removeAttribute("src");
+                  audio.load();
+                  void reader.cancel();
+                  resolve();
+                };
+                audio.onended = () => resolve();
+                audio.onerror = () => reject(new Error("Audio playback failed"));
+                ms.addEventListener(
+                  "sourceopen",
+                  () => {
+                    if (aborted || session !== sessionRef.current) return;
+                    const sb = ms.addSourceBuffer("audio/mpeg");
+                    const pump = async () => {
+                      try {
+                        while (!aborted && session === sessionRef.current) {
+                          const { done, value } = await reader.read();
+                          if (done) {
+                            if (ms.readyState === "open") ms.endOfStream();
+                            break;
+                          }
+                          if (!value?.byteLength) continue;
+                          if (sb.updating) {
+                            await new Promise<void>((r) =>
+                              sb.addEventListener("updateend", () => r(), { once: true }),
+                            );
+                          }
+                          if (aborted || ms.readyState !== "open") break;
+                          sb.appendBuffer(value);
+                          await new Promise<void>((r) =>
+                            sb.addEventListener("updateend", () => r(), { once: true }),
+                          );
+                        }
+                      } catch (err) {
+                        if (!aborted) reject(err);
+                      }
+                    };
+                    void pump();
+                  },
+                  { once: true },
+                );
+                audio.play().catch(reject);
+              });
+            } finally {
+              stopSpeakRef.current = null;
+              void reader.cancel();
+              URL.revokeObjectURL(objUrl);
+            }
+            return;
+          }
+
+          const audio = new Audio(streamUrl);
           audioRef.current = audio;
           try {
             await new Promise<void>((resolve, reject) => {
+              stopSpeakRef.current = () => {
+                audio.onended = audio.onerror = null;
+                audio.pause();
+                resolve();
+              };
               audio.onended = () => resolve();
               audio.onerror = () => reject(new Error("Audio playback failed"));
               audio.play().catch(reject);
             });
           } finally {
-            URL.revokeObjectURL(url);
+            stopSpeakRef.current = null;
           }
           return;
         } catch {
@@ -353,14 +527,20 @@ export const VoiceAssistant: FC = () => {
         const utterance = new SpeechSynthesisUtterance(text);
         // Some browsers never fire `end` on long utterances; do not stay stuck in "speaking".
         const guard = window.setTimeout(resolve, Math.max(5000, text.length * 100));
+        stopSpeakRef.current = () => {
+          window.clearTimeout(guard);
+          window.speechSynthesis.cancel();
+          resolve();
+        };
         utterance.onend = utterance.onerror = () => {
           window.clearTimeout(guard);
           resolve();
         };
         window.speechSynthesis.speak(utterance);
       });
+      stopSpeakRef.current = null;
     },
-    [checkVoice],
+    [checkVoice, prefetchGreeting],
   );
 
   /* -------------------- one turn ------------------------------------ */
@@ -380,6 +560,7 @@ export const VoiceAssistant: FC = () => {
       if (session !== sessionRef.current) return;
 
       transcriptRef.current = "";
+      srDeliveredRef.current = false;
       setTranscript("");
       goPhase("listening");
     },
@@ -393,21 +574,57 @@ export const VoiceAssistant: FC = () => {
       goPhase("thinking");
       stopRecognition();
       stopRecorder();
-      await answerAndSpeak(question, session);
+      await answerAndSpeak(question.slice(0, 1000), session);
+    },
+    [answerAndSpeak, goPhase, stopRecognition, stopRecorder],
+  );
+
+  const submitRecordedAudio = useCallback(
+    async (blob: Blob, fallbackText: string, session: number, skipFinalStt: boolean) => {
+      goPhase("thinking");
+      stopRecognition();
+      stopRecorder();
+      let text = skipFinalStt ? fallbackText : "";
+      if (!text) {
+        try {
+          text = (await transcribe(blob)).trim();
+        } catch (err) {
+          if (session === sessionRef.current && !fallbackText) {
+            setNotice(err instanceof Error ? err.message : "Transcription failed");
+          }
+        }
+      }
+      if (!text) text = fallbackText;
+      // Only bail if the assistant session was closed/reopened, NOT on listening->thinking effect cleanup.
+      if (session !== sessionRef.current) return;
+      if (!text) {
+        goPhase("listening");
+        return;
+      }
+      setNotice("");
+      transcriptRef.current = text;
+      setTranscript(text);
+      setAnswer("");
+      await answerAndSpeak(text.slice(0, 1000), session);
     },
     [answerAndSpeak, goPhase, stopRecognition, stopRecorder],
   );
 
   /* -------------------- listening ----------------------------------- */
-  const getLevel = useCallback(() => {
+  const getTimeRms = useCallback(() => {
     const analyser = analyserRef.current;
-    const data = freqDataRef.current;
+    const data = timeDataRef.current;
     if (!analyser || !data) return 0;
-    analyser.getByteFrequencyData(data);
+    analyser.getByteTimeDomainData(data);
     let sum = 0;
-    for (const v of data) sum += v * v;
-    return Math.min(1, (Math.sqrt(sum / data.length) / 255) * 1.8);
+    for (const v of data) {
+      const d = (v - 128) / 128;
+      sum += d * d;
+    }
+    return Math.sqrt(sum / data.length);
   }, []);
+
+  const getLevel = useCallback(() => Math.min(1, getTimeRms() * 5.5), [getTimeRms]);
 
   const startRecognition = useCallback(() => {
     if (recRef.current || blockedRef.current || srFailedRef.current) return;
@@ -429,6 +646,7 @@ export const VoiceAssistant: FC = () => {
         .map((part) => part.trim())
         .filter(Boolean)
         .join(" ");
+      if (text) srDeliveredRef.current = true;
       transcriptRef.current = text;
       setTranscript(text);
       setAnswer("");
@@ -500,7 +718,14 @@ export const VoiceAssistant: FC = () => {
       let chunks: BlobPart[] = [];
       let hadSpeech = false;
       let startedAt = performance.now();
+      let speechStartedAt = 0;
       let lastSpeechAt = 0;
+      let lastInterimAt = 0;
+      let lastTextChangeAt = 0;
+      let interimInFlight = false;
+      let noiseFloor = 0.012;
+      let consecutiveLoud = 0;
+      let liveText = "";
       let recycling = false;
       let submitting = false;
 
@@ -509,7 +734,13 @@ export const VoiceAssistant: FC = () => {
         chunks = [];
         hadSpeech = false;
         startedAt = performance.now();
+        speechStartedAt = 0;
         lastSpeechAt = 0;
+        lastInterimAt = 0;
+        lastTextChangeAt = 0;
+        interimInFlight = false;
+        consecutiveLoud = 0;
+        liveText = "";
         const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
         rec.ondataavailable = (e) => {
           if (e.data.size > 0) chunks.push(e.data);
@@ -523,34 +754,13 @@ export const VoiceAssistant: FC = () => {
           }
           if (!submitting) return;
           const blob = new Blob(chunks, { type: rec.mimeType || mime || "audio/webm" });
-          if (blob.size < 800) {
+          if (blob.size < 800 && !liveText) {
             submitting = false;
             startSegment();
             return;
           }
-          void (async () => {
-            goPhase("thinking");
-            stopRecognition();
-            let text = "";
-            try {
-              text = (await transcribe(blob)).trim();
-            } catch (err) {
-              if (session === sessionRef.current) {
-                setNotice(err instanceof Error ? err.message : "Transcription failed");
-              }
-            }
-            if (cancelled || session !== sessionRef.current) return;
-            if (!text) {
-              submitting = false;
-              goPhase("listening");
-              return;
-            }
-            setNotice("");
-            transcriptRef.current = text;
-            setTranscript(text);
-            setAnswer("");
-            await answerAndSpeak(text, session);
-          })();
+          const skipFinalStt = Boolean(liveText && lastSpeechAt <= lastInterimAt);
+          void submitRecordedAudio(blob, liveText, session, skipFinalStt);
         };
         recorderRef.current = rec;
         rec.start(250);
@@ -562,22 +772,79 @@ export const VoiceAssistant: FC = () => {
         if (cancelled || session !== sessionRef.current || submitting) return;
         if (modeRef.current !== "open" || phaseRef.current !== "listening") return;
         // Web Speech API is actively supplying live words; let its silence timer submit.
-        if (transcriptRef.current.trim()) return;
+        if (srDeliveredRef.current) return;
 
         const now = performance.now();
-        if (getLevel() > VAD_THRESHOLD) {
-          hadSpeech = true;
-          lastSpeechAt = now;
-          return;
+        const rms = getTimeRms();
+        const threshold = Math.max(VAD_MIN_RMS, noiseFloor * 2.5);
+        if (rms > threshold) {
+          consecutiveLoud += 1;
+          if (consecutiveLoud >= 2) {
+            if (!hadSpeech) {
+              hadSpeech = true;
+              speechStartedAt = now;
+            }
+            lastSpeechAt = now;
+          }
+        } else {
+          consecutiveLoud = 0;
+          noiseFloor = Math.min(0.03, noiseFloor * 0.92 + rms * 0.08);
         }
 
         const rec = recorderRef.current;
         if (!rec || rec.state !== "recording") return;
 
+        // Render live interim transcript while new speech is arriving when Web Speech API isn't producing results.
+        if (
+          hadSpeech &&
+          !interimInFlight &&
+          chunks.length > 0 &&
+          lastSpeechAt > lastInterimAt &&
+          now - speechStartedAt >= 650 &&
+          now - lastInterimAt >= VAD_INTERIM_MS
+        ) {
+          interimInFlight = true;
+          lastInterimAt = now;
+          const previewBlob = new Blob(chunks, { type: rec.mimeType || mime || "audio/webm" });
+          void transcribe(previewBlob)
+            .then((text) => {
+              const trimmed = text.trim();
+              if (
+                !cancelled &&
+                session === sessionRef.current &&
+                !submitting &&
+                !srDeliveredRef.current &&
+                phaseRef.current === "listening" &&
+                trimmed &&
+                trimmed !== liveText
+              ) {
+                liveText = trimmed;
+                lastTextChangeAt = performance.now();
+                transcriptRef.current = trimmed;
+                setTranscript(trimmed);
+                setAnswer("");
+              }
+            })
+            .catch(() => {
+              // Final STT on silence handles errors/notices.
+            })
+            .finally(() => {
+              interimInFlight = false;
+            });
+        }
+
         if (!hadSpeech && now - startedAt > VAD_RECYCLE_MS) {
           recycling = true;
           rec.stop();
-        } else if (hadSpeech && now - lastSpeechAt > VAD_SILENCE_MS) {
+        } else if (hadSpeech && !liveText && !interimInFlight && now - lastSpeechAt > 2500) {
+          // Noise triggered VAD without producing any words; reset buffer cleanly.
+          recycling = true;
+          rec.stop();
+        } else if (
+          hadSpeech &&
+          (now - lastSpeechAt >= VAD_SILENCE_MS ||
+            (liveText && lastTextChangeAt > 0 && now - lastTextChangeAt >= VAD_SILENCE_MS))
+        ) {
           submitting = true;
           window.clearInterval(vadTimerRef.current);
           vadTimerRef.current = undefined;
@@ -592,25 +859,69 @@ export const VoiceAssistant: FC = () => {
       cancelled = true;
       stopRecorder();
     };
-  }, [answerAndSpeak, checkVoice, getLevel, goPhase, micReady, mode, phase, stopRecognition, stopRecorder]);
+  }, [checkVoice, getTimeRms, micReady, mode, phase, stopRecorder, submitRecordedAudio]);
+
+  // Allow barge-in only while speaking (never while thinking) after 3s of continuous user speech.
+  const interruptSpeaking = useCallback(() => {
+    if (modeRef.current !== "open" || phaseRef.current !== "speaking") return;
+    sessionRef.current += 1;
+    stopSpeakRef.current?.();
+    stopSpeakRef.current = null;
+    transcriptRef.current = "";
+    srDeliveredRef.current = false;
+    setTranscript("");
+    setAnswer("");
+    setNotice("");
+    goPhase("listening");
+  }, [goPhase]);
+
+  useEffect(() => {
+    if (mode !== "open" || phase !== "speaking" || !micReady) return;
+    let speakStartAt = 0;
+    let lastVoiceAt = 0;
+    let consecutiveLoud = 0;
+    const timer = window.setInterval(() => {
+      if (modeRef.current !== "open" || phaseRef.current !== "speaking") return;
+      const now = performance.now();
+      if (getTimeRms() > INTERRUPT_RMS) {
+        consecutiveLoud += 1;
+        if (consecutiveLoud >= 2) {
+          if (!speakStartAt) speakStartAt = now;
+          lastVoiceAt = now;
+          if (now - speakStartAt >= INTERRUPT_MS) {
+            window.clearInterval(timer);
+            interruptSpeaking();
+          }
+        }
+      } else {
+        consecutiveLoud = 0;
+        if (speakStartAt && now - lastVoiceAt > INTERRUPT_GAP_MS) {
+          speakStartAt = 0;
+        }
+      }
+    }, 80);
+    return () => window.clearInterval(timer);
+  }, [getTimeRms, interruptSpeaking, micReady, mode, phase]);
 
   const startMic = useCallback(async () => {
     const session = sessionRef.current;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
       const ctx = audioCtxRef.current;
       if (session !== sessionRef.current || !ctx) {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
       if (ctx.state === "suspended") {
-        void ctx.resume();
+        await ctx.resume();
       }
       streamRef.current = stream;
       const analyser = ctx.createAnalyser();
-      analyser.fftSize = 128;
+      analyser.fftSize = 256;
       ctx.createMediaStreamSource(stream).connect(analyser);
-      freqDataRef.current = new Uint8Array(analyser.frequencyBinCount);
+      timeDataRef.current = new Uint8Array(analyser.fftSize);
       analyserRef.current = analyser;
       setMicReady(true);
     } catch {
@@ -633,6 +944,7 @@ export const VoiceAssistant: FC = () => {
     sessionRef.current += 1;
     blockedRef.current = false;
     srFailedRef.current = false;
+    srDeliveredRef.current = false;
     transcriptRef.current = "";
     setNotice("");
     setTranscript("");
@@ -641,7 +953,7 @@ export const VoiceAssistant: FC = () => {
     setJumpLevel(0);
     setOrbActive(false);
     setLabelActive(false);
-    void checkVoice();
+    void prefetchGreeting();
     goPhase("listening");
     goMode("opening");
     // Created inside the user gesture so the browser lets it run.
@@ -660,12 +972,13 @@ export const VoiceAssistant: FC = () => {
         goPhase("listening");
       })();
     });
-  }, [checkVoice, fadeBackdrop, glide, goMode, goPhase, speak, startMic]);
+  }, [fadeBackdrop, glide, goMode, goPhase, prefetchGreeting, speak, startMic]);
 
   const close = useCallback(() => {
     if (modeRef.current !== "open" && modeRef.current !== "opening") return;
     stopAll();
     transcriptRef.current = "";
+    srDeliveredRef.current = false;
     setTranscript("");
     setAnswer("");
     setJumpLevel(0);
@@ -683,11 +996,19 @@ export const VoiceAssistant: FC = () => {
     return () => window.removeEventListener("keydown", onKey);
   }, [close]);
 
-  // Keep the newest words above the bottom fade.
+  // Keep the newest lines at the bottom while older lines move up and fade out at the top.
   useEffect(() => {
     const el = scrollRef.current;
-    if (el) el.scrollTop = answer ? 0 : el.scrollHeight;
-  }, [transcript, answer]);
+    const content = scrollContentRef.current;
+    if (!el || !content) return;
+    const stickBottom = () => {
+      el.scrollTop = el.scrollHeight;
+    };
+    stickBottom();
+    const ro = new ResizeObserver(stickBottom);
+    ro.observe(content);
+    return () => ro.disconnect();
+  }, [mode, transcript, answer]);
 
   const onStageKey = (event: ReactKeyboardEvent) => {
     if (event.key !== "Enter" && event.key !== " ") return;
@@ -704,6 +1025,7 @@ export const VoiceAssistant: FC = () => {
     const enter = () => {
       setActive(true);
       setJumpLevel(0);
+      void prefetchGreeting();
     };
     const leave = () => {
       setActive(false);
@@ -756,8 +1078,12 @@ export const VoiceAssistant: FC = () => {
       )}
 
       {shown && (
-        <div className="pointer-events-none fixed inset-0 z-[61] flex flex-col items-center justify-center gap-10 px-6">
-          <div className="text-center text-base font-medium">
+        <>
+          {/* Indicator text box: fixed independently above the orb */}
+          <div
+            style={{ top: "calc(50% - 9.5rem)" }}
+            className="pointer-events-none fixed inset-x-0 z-[61] flex justify-center px-6 text-center text-base font-medium"
+          >
             <ThinkingIndicator
               showIcon={false}
               words={[notice || PHASE_LABELS[phase]]}
@@ -765,28 +1091,38 @@ export const VoiceAssistant: FC = () => {
             />
           </div>
 
-          <div aria-hidden className="h-56 w-56" />
-
+          {/* Listening / Responding text box: compact fixed height, bottom-anchored so older lines move up and fade out at top */}
           <div
             ref={scrollRef}
             aria-live="polite"
-            className="pointer-events-auto w-full max-w-xl overflow-y-auto px-2 text-center text-lg leading-relaxed [scrollbar-width:none]"
-            style={{ maxHeight: "28vh" }}
+            style={{ top: "calc(50% + 8.5rem)", height: "8.5rem" }}
+            className="mask-fade-t pointer-events-auto fixed inset-x-0 z-[61] mx-auto w-full max-w-xl overflow-y-auto px-6 text-center text-lg leading-relaxed [scrollbar-width:none]"
           >
-            {transcript && <p className="text-foreground/80">{transcript}</p>}
-            {answer && (
-              <p className="text-foreground mt-3">
-                {answer.split(/\s+/).map((word, i) => (
-                  <span key={`${i}-${word}`}>
-                    <span className="word-in" style={{ animationDelay: `${i * 45}ms` }}>
-                      {word}
-                    </span>{" "}
-                  </span>
-                ))}
-              </p>
-            )}
+            <div
+              ref={scrollContentRef}
+              className="flex min-h-full flex-col justify-end gap-2 pt-10 pb-1"
+            >
+              {transcript && (
+                <div data-slot="listening-text">
+                  <CharText text={transcript} />
+                </div>
+              )}
+              {answer && (
+                <div data-slot="responding-text">
+                  <p className="text-foreground">
+                    {answer.split(/\s+/).map((word, i) => (
+                      <span key={`${i}-${word}`}>
+                        <span className="word-in" style={{ animationDelay: `${i * 45}ms` }}>
+                          {word}
+                        </span>{" "}
+                      </span>
+                    ))}
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        </>
       )}
     </div>
   );
