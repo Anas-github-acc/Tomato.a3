@@ -84,8 +84,5 @@ func Load() (Config, error) {
 	if cfg.AppEnv == "production" && strings.HasPrefix(cfg.JWTSecret, "change-me") {
 		return cfg, errors.New("config: JWT_SECRET must be changed in production")
 	}
-	if cfg.AppEnv == "development" && len(cfg.CORSAllowedOrigins) == 0 {
-		cfg.CORSAllowedOrigins = []string{"http://localhost:3000", "http://127.0.0.1:3000"}
-	}
 	return cfg, nil
 }
