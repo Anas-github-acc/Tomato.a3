@@ -108,41 +108,54 @@
 }
 
 .dark {
-  --background: #0c0d10;
-  --foreground: #f3f4f6;
-  --card: #13151a;
-  --card-foreground: #f3f4f6;
-  --popover: #13151a;
-  --popover-foreground: #f3f4f6;
-  --primary: #f3f4f6;
-  --primary-foreground: #13151a;
-  --secondary: #1b1e25;
-  --secondary-foreground: #f3f4f6;
-  --muted: #1b1e25;
-  --muted-foreground: #9ca3af;
-  --accent: #262a33;
-  --accent-foreground: #f3f4f6;
-  --destructive: oklch(0.65 0.2 27);
-  --border: #262a33;
-  --input: #262a33;
-  --ring: #d1d5db;
-  --sidebar: #101216;
-  --sidebar-foreground: #e5e7eb;
-  --sidebar-border: #232730;
-  --sidebar-accent: #1b1e25;
-  --sidebar-accent-foreground: #f3f4f6;
-  --sidebar-ring: #d1d5db;
-  --sidebar-primary-foreground: #f3f4f6;
-  --hl-surface: #13151a;
-  --hl-shadow: #1b1e25;
-  --hl-shadow-active: rgba(253, 230, 138, 0.22);
-  --hl-ink: #f3f4f6;
-  --hl-muted: #9ca3af;
-  --hl-border: #3a404c;
-  --hl-crease: #262a33;
+  --background: #121212;
+  --foreground: #ebebeb;
+  --card: #191919;
+  --card-foreground: #fafafa;
+  --popover: #1e1e1e;
+  --popover-foreground: #dedede;
+  --primary: #fafafa;
+  --primary-foreground: #171717;
+  --secondary: #212121;
+  --secondary-foreground: #ebebeb;
+  --muted: #212121;
+  --muted-foreground: rgba(184, 184, 184, 0.8);
+  --accent: rgba(104, 104, 104, 0.3);
+  --accent-foreground: #e6e6e6;
+  --destructive: oklch(63.7% 0.237 25.331);
+  --border: rgba(102, 102, 102, 0.2);
+  --input: rgba(102, 102, 102, 0.2);
+  --ring: #8c8c8c;
+  --sidebar: #191919;
+  --sidebar-foreground: #ebebeb;
+  --sidebar-border: rgba(102, 102, 102, 0.2);
+  --sidebar-accent: rgba(104, 104, 104, 0.3);
+  --sidebar-accent-foreground: #e6e6e6;
+  --sidebar-ring: #8c8c8c;
+  --sidebar-primary-foreground: #171717;
+  --hl-surface: #191919;
+  --hl-shadow: #212121;
+  --hl-shadow-active: rgba(250, 250, 250, 0.12);
+  --hl-ink: #ebebeb;
+  --hl-muted: rgba(184, 184, 184, 0.8);
+  --hl-border: rgba(160, 160, 160, 0.25);
+  --hl-crease: rgba(102, 102, 102, 0.2);
   --hl-red: #f87171;
   --hl-amber: #fbbf24;
   color-scheme: dark;
+}
+
+.dark #nd-sidebar {
+  --color-fd-muted: #292929;
+  --color-fd-secondary: #2e2e2e;
+  --color-fd-muted-foreground: #b8b8b8;
+}
+
+#fd-spacious-layout {
+  --color-fd-card: #f5f4ed;
+}
+.dark #fd-spacious-layout {
+  --color-fd-card: #191919;
 }
 
 @layer base {
@@ -231,14 +244,14 @@
 
   .dark .bg-hairline {
     background-image:
-      linear-gradient(to right, oklch(0.95 0 0 / 0.06) 1px, transparent 1px),
-      linear-gradient(to bottom, oklch(0.95 0 0 / 0.06) 1px, transparent 1px);
+      linear-gradient(to right, rgba(235, 235, 235, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(235, 235, 235, 0.05) 1px, transparent 1px);
   }
 
   .dark .bg-hairline-dense {
     background-image:
-      linear-gradient(to right, oklch(0.95 0 0 / 0.07) 1px, transparent 1px),
-      linear-gradient(to bottom, oklch(0.95 0 0 / 0.07) 1px, transparent 1px);
+      linear-gradient(to right, rgba(235, 235, 235, 0.065) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(235, 235, 235, 0.065) 1px, transparent 1px);
   }
 
   .mask-fade-b {
@@ -380,3 +393,4 @@
 }
 @import 'fumadocs-ui/css/shadcn.css';
 @import 'fumadocs-ui/css/preset.css';
+@import 'fumadocs-ui/css/generated/spacious.css';

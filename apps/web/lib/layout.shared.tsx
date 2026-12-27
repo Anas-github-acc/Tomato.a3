@@ -1,8 +1,10 @@
 import Image from "next/image";
-import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
+import { ArrowUpRight, Home } from "lucide-react";
+import type { DocsLayoutProps } from "fumadocs-ui/layouts/spacious";
+import { DocsThemeToggle, DocsTopRightControls } from "@/components/docs/docs-theme-guard";
 import tomatoIcon from "@/public/Tomato_icon_red.png";
 
-export function baseOptions(): BaseLayoutProps {
+export function baseOptions(): Omit<DocsLayoutProps, "tree"> {
   return {
     nav: {
       title: (
@@ -14,12 +16,22 @@ export function baseOptions(): BaseLayoutProps {
       url: "/docs",
     },
     links: [
-      { text: "Home", url: "/" },
-      { text: "Architecture", url: "/docs/architecture" },
-      { text: "API Reference", url: "/docs/api/overview" },
-      { text: "Live Demo", url: "/order/demo" },
+      {
+        text: "Home",
+        url: "/",
+        icon: <Home className="size-4" />,
+      },
+      {
+        text: "Live Demo",
+        url: "/order/demo",
+        icon: <ArrowUpRight className="size-4" />,
+      },
     ],
     githubUrl: "https://github.com/Anas-github-acc/Tomato.a3",
-    themeSwitch: { enabled: false },
+    themeSwitch: { enabled: true },
+    slots: {
+      themeSwitch: DocsThemeToggle,
+      actions: DocsTopRightControls,
+    },
   };
 }
