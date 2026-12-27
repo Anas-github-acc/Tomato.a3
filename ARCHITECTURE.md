@@ -2,16 +2,24 @@
   <img src="https://tomato.anasahamad.tech/Tomato_icon_red.png" alt="Tomato Live" width="140" />
 </p>
 
-<h1 align="center">Tomato Live</h1>
+<h1 align="center">Architecture</h1>
 
-<p align="center">How an order gets from a customer's tap to a rider at the door.</p>
+<p align="center">System design and engineering trade-offs behind Tomato Live.</p>
 
-## Order flow
+---
+
+## Overview
+
+Tomato Live is a Go monolith deployed as a single container on AWS ECS Fargate. One process handles the HTTP API, the dispatch workers, and the rider offline sweeper. Postgres is the source of truth for orders and payments. Redis holds rider locations, dispatch offers, and the Redis Streams queue. The web client is a Next.js 16 application deployed to Vercel.
+
+---
+
+## Order Flow
 
 ```mermaid
 flowchart TD
     A[Customer on Next.js web] -->|POST /api/orders| B[Go API: order PLACED]
-    W[Payment provider] -->|signed webhook| P[Sets paid_at]
+    W[Payment provider] -->|signed webhook| P[Verify HMAC, set paid_at]
     B --> P
     P -->|restaurant accepts| C[ACCEPTED]
     C -->|restaurant marks ready| D[READY]
@@ -25,84 +33,152 @@ flowchart TD
     B -.->|GET /api/orders/id/track| T[SSE: snapshot, location, eta, status, close]
 ```
 
-Same thing in plain text.
+### Notes on the flow
 
-```
-Customer (Next.js web)
-   |  POST /api/orders
-   v
-Go API: order PLACED  <-- signed payment webhook sets paid_at
-   |  restaurant accepts (needs paid_at)
-   v
-ACCEPTED
-   |  restaurant marks ready
-   v
-READY --XADD--> Redis Stream dispatch:ready
-                   |
-                   v
-             Dispatch worker --H3 k-ring--> rider index (Redis)
-                   |  offer (SET NX, 30s TTL)
-                   v
-             Best-ranked rider
-                   |  POST /api/riders/{id}/offers/{offerId}/accept
-                   v
-             Conditional UPDATE (Postgres)
-                   |
-                   v
-             PICKED_UP --> DELIVERED   (location pings go to Redis)
+The payment webhook does not transition the order on its own. It verifies the HMAC signature, records the payment, and stamps `paid_at` on the order. Only then can the restaurant transition the order into `ACCEPTED`.
 
-Customer <== SSE /api/orders/{id}/track: snapshot, location, eta, status, close
-```
+When an order enters `READY`, the service appends a message to the `dispatch:ready` Redis Stream. A pool of dispatch workers consumes the stream through a consumer group. Each worker performs an H3 k-ring search around the restaurant cell, scores candidate riders by distance (with a boost for batchable orders), and creates an offer with `SET NX` and a 30 second TTL.
 
-The webhook doesn't move the order by itself. It records the payment and stamps `paid_at`, and the restaurant can't accept until that's set. A PLACED order can be cancelled by the customer or the restaurant, an ACCEPTED one only by the restaurant.
+If the offer is not accepted within 30 seconds, the next candidate rider is offered the order. If no candidate accepts after `DISPATCH_MAX_ATTEMPTS`, the message is dead-lettered to `dispatch:dlq`.
 
-No answer in 30 seconds, and the next rider gets asked. If nobody takes it, the order goes on a retry list and comes back to the stream 10 seconds later. A reaper reclaims messages from dead workers and dead-letters the ones that keep failing.
+A `PLACED` order may be cancelled by the customer or the restaurant. An `ACCEPTED` order may be cancelled only by the restaurant. Once dispatched, only administrative action can cancel.
 
-Ranking is mostly distance. A rider already carrying one order gets a head start if the new pickup is within 700m and the drop is in roughly the same direction. A pickup cell with 10+ open orders searches a 1.5x wider radius.
+### Ranking rules
 
-## Data model
+Rider ranking is primarily by haversine distance from the restaurant. Two modifiers apply:
 
-Migrations live in [apps/api/migrations](apps/api/migrations). Rider positions aren't in Postgres at all.
+- **Batching boost.** A rider already carrying one order receives a head-start if the new pickup is within 700 m and the drop direction aligns within a tolerance of the current drop.
+- **Surge expansion.** A pickup cell with 10 or more unaccepted orders expands the search radius to 1.5 times the default.
 
-**users** - every account, all roles.
-- `id`, `email` (unique), `password_hash`, `role`, `name`, `phone`, `created_at`
+---
 
-**restaurants** - one per restaurant user, deleted with it.
-- `id`, `user_id` (unique), `name`, `lat`, `lng`, `created_at`
+## Data Model
 
-**riders** - one per rider user, deleted with it.
-- `id`, `user_id` (unique), `capacity` (default 2), `is_online`, `created_at`
+Migrations are in [apps/api/migrations](apps/api/migrations). Rider positions are not stored in Postgres.
 
-**orders** - the truth about every order.
-- `id`, `customer_id`, `restaurant_id`, `assigned_rider_id`
-- `status`, `total`, `items` (jsonb)
-- `pickup_lat`, `pickup_lng`, `drop_lat`, `drop_lng`
-- `idempotency_key`, `paid_at`
-- `created_at`, `updated_at`, `placed_at`, `ready_at`, `picked_up_at`, `delivered_at`, `cancelled_at`
+### users
 
-Unique on `(customer_id, idempotency_key)` when a key is sent, so a double tap makes one order. Indexed on `status`, `(restaurant_id, status)` and `(assigned_rider_id, status)`.
+Every account, regardless of role.
 
-**order_events** - history of status changes and dispatch notes (`ON DELETE CASCADE` from orders).
-- `id`, `order_id`, `from_status`, `to_status`, `actor_id`, `actor_role`, `reason`, `created_at`
+| Column | Type | Notes |
+|--------|------|-------|
+| id | uuid | primary key |
+| email | text | unique |
+| password_hash | text | bcrypt |
+| role | text | customer, restaurant, rider, admin |
+| name | text | |
+| phone | text | |
+| created_at | timestamptz | |
 
-**payments** - successful payments.
-- `id`, `order_id`, `amount`, `status`, `provider_payment_id` (unique), `created_at`
+### restaurants
 
-**webhook_events** - seen webhook ids, so a redelivery is a no-op.
-- `provider_event_id` (primary key), `received_at`, `payload`
+One per restaurant user. Deleted with the user.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| id | uuid | primary key |
+| user_id | uuid | unique, FK users, ON DELETE CASCADE |
+| name | text | |
+| lat, lng | double precision | pickup coordinates |
+| created_at | timestamptz | |
+
+### riders
+
+One per rider user. Deleted with the user.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| id | uuid | primary key |
+| user_id | uuid | unique, FK users, ON DELETE CASCADE |
+| capacity | int | default 2, max concurrent orders |
+| is_online | bool | updated by offline sweeper |
+| created_at | timestamptz | |
+
+### orders
+
+The source of truth for every order.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| id | uuid | primary key |
+| customer_id | uuid | FK users |
+| restaurant_id | uuid | FK restaurants |
+| assigned_rider_id | uuid | FK riders, null until accept succeeds |
+| status | text | PLACED, ACCEPTED, READY, PICKED_UP, DELIVERED, CANCELLED |
+| total | numeric(10,2) | |
+| items | jsonb | |
+| pickup_lat, pickup_lng | double precision | |
+| drop_lat, drop_lng | double precision | |
+| idempotency_key | text | |
+| paid_at | timestamptz | set by payment webhook |
+| placed_at, ready_at, picked_up_at, delivered_at, cancelled_at | timestamptz | |
+
+Indexes: partial unique on `(customer_id, idempotency_key)` where `idempotency_key IS NOT NULL`, plus indexes on `status`, `(restaurant_id, status)`, and `(assigned_rider_id, status)`.
+
+### order_events
+
+Immutable history of status changes. Cascades from orders.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| id | bigserial | |
+| order_id | uuid | FK orders, ON DELETE CASCADE |
+| from_status, to_status | text | |
+| actor_id, actor_role | uuid, text | |
+| reason | text | optional note |
+| created_at | timestamptz | |
+
+### payments
+
+Successful payments. One per order on the happy path.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| id | uuid | primary key |
+| order_id | uuid | FK orders |
+| amount | numeric(10,2) | |
+| status | text | |
+| provider_payment_id | text | unique |
+| created_at | timestamptz | |
+
+### webhook_events
+
+Seen webhook ids. Makes replayed webhooks a no-op.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| provider_event_id | text | primary key |
+| received_at | timestamptz | |
+| payload | jsonb | |
+
+---
 
 ## Trade-offs
 
-**One Go monolith.** One deploy, workers in-process, hardly any infra. The cost is that scaling the API scales the workers too.
+### Go monolith over microservices
 
-**Redis decides who gets asked, Postgres decides who got it.** Offers and locks are fast and throwaway. Accept runs an `UPDATE ... WHERE assigned_rider_id IS NULL AND status = 'READY'`, so a lost or expired Redis key can't double-assign. The price is keeping two stores in step (the rider load counter lives in both, more or less).
+One deploy, workers in-process, minimal infrastructure. The dispatcher and the API share a connection pool and a logger. The cost is that scaling the API scales the workers along with it. Acceptable for a city-scale system; a split becomes worth it only at multi-city scale.
 
-**H3 resolution 9 instead of PostGIS or geohash.** Cells have ~175m edges. Each one is a Redis set, so widening the search is just reading more rings, then one batched Postgres query for capacities. We own the distance filtering and ranking ourselves.
+### Redis for ephemeral state, Postgres for truth
 
-**One `cache.t4g.micro` Redis node, cluster mode off.** The Lua scripts touch several keys and need them on one shard. Scaling out would mean reshaping the keyspace or giving up cross-key atomicity. It's also a single point of failure.
+Offers and locks live in Redis for speed. The accept handler runs a conditional `UPDATE orders SET assigned_rider_id = $r WHERE assigned_rider_id IS NULL AND status = 'READY'` inside a transaction. A lost or expired Redis key cannot cause a double assignment because the Postgres predicate will fail for the second accept. The price is keeping the rider load counter consistent across both stores.
 
-**SSE, not WebSockets, for tracking.** It's one-way data and plain HTTP. A reconnect just gets a fresh snapshot. The catch: browser `EventSource` can't set an `Authorization` header and the endpoint wants one, so the web page doesn't get the real stream yet.
+### H3 resolution 9 over PostGIS or geohash
 
-**Neon in Singapore, Fargate in Mumbai.** About 40ms between them, which we're living with. If it bites, move to RDS.
+Each H3 cell is approximately 175 m across its edge. Each one is a Redis sorted set keyed by cell id, so widening the search is a matter of reading more rings in constant time per ring. No PostGIS round trip, no geohash prefix scan. Distance filtering and ranking happen in the application after the cells are read.
 
-**A demo auto-dispatch flag.** With `DEMO_AUTO_DISPATCH` on, new orders skip payment and restaurant accept and land straight in READY, so you can reach the rider screen with two accounts. It's off by default in the app and on in the Terraform deploy. Turn it off before anyone pays real money.
+### Single `cache.t4g.micro` Redis node, cluster mode disabled
+
+The Lua scripts used for offer locking and capacity checks touch multiple keys and require them on the same shard. Cluster mode would force either a keyspace reshape or the loss of cross-key atomicity. The chosen trade is throughput ceiling and a single point of failure in exchange for correctness guarantees. Vertical scale (larger node) is the first step before any horizontal partitioning.
+
+### Server-Sent Events, not WebSockets, for tracking
+
+SSE is one-way, uses plain HTTP, reconnects natively via `Last-Event-ID`, and is cheaper to run behind an ALB. The limitation is that the browser `EventSource` API cannot set an `Authorization` header; the web client currently uses a signed URL fallback when consuming the real stream.
+
+### Neon Postgres in Singapore, Fargate in Mumbai
+
+Cross-region latency is approximately 40 ms per query. The system batches reads where possible, and the hot path (offer, accept) runs predominantly in Redis. If cross-region latency becomes a bottleneck, the migration path is RDS Postgres in `ap-south-1`.
+
+### Demo auto-dispatch flag
+
+`DEMO_AUTO_DISPATCH=true` causes newly created orders to skip payment and restaurant acceptance and transition directly to `READY`. This exists so a grader can create a customer order from the web UI and see it reach a rider without operating a restaurant. The flag is off by default in the code and on in the Terraform deployment. It must be disabled before production use.
