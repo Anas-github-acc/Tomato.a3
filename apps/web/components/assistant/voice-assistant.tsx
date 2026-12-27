@@ -10,7 +10,10 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { animate } from "animejs";
+import { motion } from "motion/react";
+import { MessageSquareText, Mic } from "lucide-react";
 import { VoiceOrb, type VoiceOrbState } from "@/components/assistant/voice-orb";
+import { AiMascotInput } from "@/components/ui/ai-mascot-input";
 import { ThinkingIndicator } from "@/components/ui/thinking-indicator";
 import { askAssistant, getCapabilities, synthesize, transcribe } from "@/lib/assistant/ask";
 
@@ -38,6 +41,8 @@ type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
 
 type Mode = "idle" | "opening" | "open" | "closing";
 type Phase = "listening" | "thinking" | "speaking";
+type InputMode = "voice" | "text";
+type ChatMessage = { role: "user" | "assistant"; text: string };
 type Position = { x: number; y: number; s: number };
 
 const ORB_PX = 224;
@@ -143,6 +148,7 @@ export const VoiceAssistant: FC = () => {
   const backdropRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const scrollContentRef = useRef<HTMLDivElement | null>(null);
+  const chatEndRef = useRef<HTMLDivElement | null>(null);
 
   const positionRef = useRef<Position>(CENTER);
   const glideRafRef = useRef<number>(0);
@@ -174,9 +180,13 @@ export const VoiceAssistant: FC = () => {
   const sessionRef = useRef(0);
   const modeRef = useRef<Mode>("idle");
   const phaseRef = useRef<Phase>("listening");
+  const inputModeRef = useRef<InputMode>("voice");
 
   const [mode, setMode] = useState<Mode>("idle");
   const [phase, setPhase] = useState<Phase>("listening");
+  const [inputMode, setInputMode] = useState<InputMode>("voice");
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [textPending, setTextPending] = useState(false);
   const [rest, setRest] = useState<"connecting" | "idle">("connecting");
   const [orbActive, setOrbActive] = useState(false);
   const [labelActive, setLabelActive] = useState(false);
@@ -628,7 +638,12 @@ export const VoiceAssistant: FC = () => {
 
   const startRecognition = useCallback(() => {
     if (recRef.current || blockedRef.current || srFailedRef.current) return;
-    if (modeRef.current !== "open" || phaseRef.current !== "listening") return;
+    if (
+      modeRef.current !== "open" ||
+      phaseRef.current !== "listening" ||
+      inputModeRef.current !== "voice"
+    )
+      return;
     const Recognition = getSpeechRecognition();
     if (!Recognition) return;
 
@@ -692,12 +707,12 @@ export const VoiceAssistant: FC = () => {
   }, [checkVoice, handleUtterance, stopRecognition]);
 
   useEffect(() => {
-    if (mode === "open" && phase === "listening") startRecognition();
-  }, [mode, phase, recNonce, startRecognition]);
+    if (mode === "open" && phase === "listening" && inputMode === "voice") startRecognition();
+  }, [inputMode, mode, phase, recNonce, startRecognition]);
 
   // Deepgram STT via MediaRecorder + VAD whenever Web Speech API is unavailable or fails.
   useEffect(() => {
-    if (mode !== "open" || phase !== "listening" || !micReady) return;
+    if (mode !== "open" || phase !== "listening" || inputMode !== "voice" || !micReady) return;
     const stream = streamRef.current;
     if (!stream || typeof MediaRecorder === "undefined") return;
 
@@ -859,7 +874,7 @@ export const VoiceAssistant: FC = () => {
       cancelled = true;
       stopRecorder();
     };
-  }, [checkVoice, getTimeRms, micReady, mode, phase, stopRecorder, submitRecordedAudio]);
+  }, [checkVoice, getTimeRms, inputMode, micReady, mode, phase, stopRecorder, submitRecordedAudio]);
 
   // Allow barge-in only while speaking (never while thinking) after 3s of continuous user speech.
   const interruptSpeaking = useCallback(() => {
@@ -876,12 +891,17 @@ export const VoiceAssistant: FC = () => {
   }, [goPhase]);
 
   useEffect(() => {
-    if (mode !== "open" || phase !== "speaking" || !micReady) return;
+    if (mode !== "open" || phase !== "speaking" || inputMode !== "voice" || !micReady) return;
     let speakStartAt = 0;
     let lastVoiceAt = 0;
     let consecutiveLoud = 0;
     const timer = window.setInterval(() => {
-      if (modeRef.current !== "open" || phaseRef.current !== "speaking") return;
+      if (
+        modeRef.current !== "open" ||
+        phaseRef.current !== "speaking" ||
+        inputModeRef.current !== "voice"
+      )
+        return;
       const now = performance.now();
       if (getTimeRms() > INTERRUPT_RMS) {
         consecutiveLoud += 1;
@@ -901,7 +921,7 @@ export const VoiceAssistant: FC = () => {
       }
     }, 80);
     return () => window.clearInterval(timer);
-  }, [getTimeRms, interruptSpeaking, micReady, mode, phase]);
+  }, [getTimeRms, inputMode, interruptSpeaking, micReady, mode, phase]);
 
   const startMic = useCallback(async () => {
     const session = sessionRef.current;
@@ -953,6 +973,10 @@ export const VoiceAssistant: FC = () => {
     setJumpLevel(0);
     setOrbActive(false);
     setLabelActive(false);
+    inputModeRef.current = "voice";
+    setInputMode("voice");
+    setChatMessages([]);
+    setTextPending(false);
     void prefetchGreeting();
     goPhase("listening");
     goMode("opening");
@@ -962,12 +986,13 @@ export const VoiceAssistant: FC = () => {
     fadeBackdrop(1);
     glide(true, () => {
       goMode("open");
+      if (inputModeRef.current !== "voice") return;
       const session = sessionRef.current;
       setAnswer(GREETING);
       goPhase("speaking");
       void (async () => {
         await speak(GREETING, session);
-        if (session !== sessionRef.current) return;
+        if (session !== sessionRef.current || inputModeRef.current !== "voice") return;
         // Keep the greeting text visible; it clears on first user transcript (setAnswer("") in onresult).
         goPhase("listening");
       })();
@@ -981,12 +1006,57 @@ export const VoiceAssistant: FC = () => {
     srDeliveredRef.current = false;
     setTranscript("");
     setAnswer("");
+    setTextPending(false);
     setJumpLevel(0);
     setRest("connecting");
     goMode("closing");
     fadeBackdrop(0);
     glide(false, () => goMode("idle"));
   }, [fadeBackdrop, glide, goMode, stopAll]);
+
+  const switchInputMode = useCallback(
+    (next: InputMode) => {
+      if (next === inputModeRef.current) return;
+      inputModeRef.current = next;
+      setInputMode(next);
+      if (next === "text") {
+        stopAll();
+        return;
+      }
+      setNotice("");
+      transcriptRef.current = "";
+      srDeliveredRef.current = false;
+      setTranscript("");
+      setAnswer("");
+      goPhase("listening");
+      if (!audioCtxRef.current) {
+        audioCtxRef.current = new AudioContext();
+      }
+      if (!streamRef.current) {
+        void startMic();
+      }
+    },
+    [goPhase, startMic, stopAll],
+  );
+
+  const handleTextSubmit = useCallback(async (prompt: string) => {
+    const session = sessionRef.current;
+    setChatMessages((prev) => [...prev, { role: "user", text: prompt }]);
+    setTextPending(true);
+    let reply: string;
+    try {
+      reply = await askAssistant(prompt.slice(0, 1000));
+    } catch (error) {
+      reply = error instanceof Error ? error.message : "Something went wrong.";
+    }
+    if (session !== sessionRef.current || inputModeRef.current !== "text") return;
+    setChatMessages((prev) => [...prev, { role: "assistant", text: reply }]);
+    setTextPending(false);
+  }, []);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chatMessages, textPending]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -1054,11 +1124,19 @@ export const VoiceAssistant: FC = () => {
         onKeyDown={idle ? onStageKey : undefined}
         {...(idle ? engageHandlers(setOrbActive) : {})}
         className={`relative rounded-full opacity-0 will-change-transform ${
-          idle || mode === "open" ? "pointer-events-auto" : "pointer-events-none"
+          idle || (mode === "open" && inputMode === "voice")
+            ? "pointer-events-auto"
+            : "pointer-events-none"
         } ${idle ? "cursor-pointer" : ""}`}
       >
-        <div className={jumpClass}>
-          <VoiceOrb size={ORB_PX} state={orbState} level={getLevel} />
+        <div
+          className={`transition-opacity duration-200 ${
+            shown && inputMode === "text" ? "opacity-0" : "opacity-100"
+          }`}
+        >
+          <div className={jumpClass}>
+            <VoiceOrb size={ORB_PX} state={orbState} level={getLevel} />
+          </div>
         </div>
       </div>
 
@@ -1078,6 +1156,46 @@ export const VoiceAssistant: FC = () => {
       )}
 
       {shown && (
+        <div className="pointer-events-none fixed inset-x-0 top-6 z-[62] flex justify-center px-6">
+          <div
+            role="tablist"
+            aria-label="Assistant mode"
+            className="bg-secondary/90 border-border pointer-events-auto relative inline-flex items-center rounded-full border p-1 shadow-xs backdrop-blur-md"
+          >
+            {(["voice", "text"] as const).map((tab) => {
+              const active = inputMode === tab;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => switchInputMode(tab)}
+                  className={`relative z-10 flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium capitalize transition-colors ${
+                    active ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="assistant-mode-pill"
+                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                      className="bg-primary absolute inset-0 -z-10 rounded-full shadow-xs"
+                    />
+                  )}
+                  {tab === "voice" ? (
+                    <Mic className="size-3.5" />
+                  ) : (
+                    <MessageSquareText className="size-3.5" />
+                  )}
+                  {tab}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {shown && inputMode === "voice" && (
         <>
           {/* Indicator text box: fixed independently above the orb */}
           <div
@@ -1123,6 +1241,45 @@ export const VoiceAssistant: FC = () => {
             </div>
           </div>
         </>
+      )}
+
+      {shown && inputMode === "text" && (
+        <div className="pointer-events-none fixed inset-x-0 top-20 bottom-6 z-[61] mx-auto flex w-full max-w-2xl flex-col justify-end gap-4 px-4 sm:px-6">
+          {chatMessages.length > 0 && (
+            <div className="mask-fade-t pointer-events-auto flex-1 overflow-y-auto px-1 pt-8 pb-2 [scrollbar-width:none]">
+              <div className="flex min-h-full flex-col justify-end gap-3">
+                {chatMessages.map((msg, idx) => (
+                  <div
+                    key={idx}
+                    className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+                  >
+                    <div
+                      className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+                        msg.role === "user"
+                          ? "bg-primary text-primary-foreground rounded-br-xs"
+                          : "bg-card border-border text-foreground rounded-bl-xs border shadow-xs"
+                      }`}
+                    >
+                      {msg.text}
+                    </div>
+                  </div>
+                ))}
+                <div ref={chatEndRef} />
+              </div>
+            </div>
+          )}
+
+          <div className="pointer-events-auto w-full">
+            <AiMascotInput
+              title="Ask Lovely Tomato"
+              subtitle="Ask about ordering, H3 dispatch, riders, or live tracking"
+              placeholder="Ask anything about Tomato Live..."
+              showWelcome={chatMessages.length === 0}
+              isProcessing={textPending}
+              onSubmit={handleTextSubmit}
+            />
+          </div>
+        </div>
       )}
     </div>
   );
