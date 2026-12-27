@@ -1,8 +1,14 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import { Menu } from "lucide-react";
-import { REPO_URL, REPORT_URL } from "@/lib/github";
+import type { Role } from "@/lib/auth/client";
+import { signOut, useSession } from "@/lib/auth/hooks";
 import tomatoLogo from "@/public/Tomato_icon_secondary.png";
+
+// Mirrors lib/github.ts, which can't be imported here: it declares a "use cache" function (server-only).
+const REPO_URL = "https://github.com/Anas-github-acc/Tomato.a3";
 
 const LINKS = [
   ["Platform", "/#platform"],
@@ -11,7 +17,16 @@ const LINKS = [
   ["Repository", REPO_URL],
 ];
 
+const ROLE_CTA: Record<Role, { label: string; href: string }> = {
+  customer: { label: "Place an order", href: "/order/new" },
+  rider: { label: "Go online", href: "/rider" },
+  restaurant: { label: "Open demo", href: "/order/demo" },
+};
+
 export function SiteNav() {
+  const { user, ready } = useSession();
+  const cta = user ? (ROLE_CTA[user.role] ?? ROLE_CTA.customer) : null;
+
   return (
     <header className="sticky top-0 z-50 h-[79px]">
       <nav className="mx-auto flex h-full w-[calc(100%-32px)] max-w-[1320px] items-center border-x border-light-grey bg-cream">
@@ -37,15 +52,38 @@ export function SiteNav() {
         </ul>
 
         <div className="ml-auto flex items-center gap-4 pr-4">
-          <a href={REPORT_URL} target="_blank" rel="noreferrer" className="hidden h-8 items-center rounded-[6px] bg-black px-4 font-mono text-xs text-white xl:flex">
-            0 double-assignments across 300 orders →
-          </a>
-          <Link href="/login" className="text-nav whitespace-nowrap px-3 text-gray-600 hover:text-ink">
-            Log in
-          </Link>
-          <Link href="/signup" className="btn btn-primary !h-8">
-            Sign up
-          </Link>
+          {!ready ? (
+            <div className="h-8 w-32" aria-hidden />
+          ) : user && cta ? (
+            <details className="relative">
+              <summary className="flex h-8 cursor-pointer list-none items-center gap-2" aria-label="Account menu">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-ink text-sm text-white">
+                  {(user.name || user.email).charAt(0).toUpperCase()}
+                </span>
+                <span className="text-nav hidden max-w-[120px] truncate text-ink sm:block">{user.name}</span>
+                <span className="hidden rounded-[4px] border border-light-grey px-1.5 font-mono text-[10px] uppercase text-gray-600 sm:block">
+                  {user.role}
+                </span>
+              </summary>
+              <div className="absolute right-0 top-[calc(100%+12px)] flex w-52 flex-col gap-2 border border-light-grey bg-cream p-3">
+                <Link href={cta.href} className="btn btn-primary !h-8 justify-center">
+                  {cta.label}
+                </Link>
+                <button type="button" onClick={signOut} className="text-nav cursor-pointer py-1 text-gray-600 hover:text-ink">
+                  Sign out
+                </button>
+              </div>
+            </details>
+          ) : (
+            <>
+              <Link href="/login" className="text-nav whitespace-nowrap px-3 text-gray-600 hover:text-ink">
+                Log in
+              </Link>
+              <Link href="/signup" className="btn btn-primary !h-8">
+                Sign up
+              </Link>
+            </>
+          )}
           <details className="lg:hidden">
             <summary className="flex size-9 cursor-pointer list-none items-center justify-center" aria-label="Menu">
               <Menu className="size-5" />

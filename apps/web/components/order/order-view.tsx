@@ -27,7 +27,11 @@ export function OrderView({ id }: Props) {
 
   return (
     <div className="flex h-[calc(100dvh-79px)] w-full overflow-hidden">
-      <OrderSidebar order={order} onOpenSupport={() => setSupportOpen(true)} />
+      <OrderSidebar
+        order={order}
+        onOpenSupport={() => setSupportOpen(true)}
+        onOptimisticStatus={(s) => setOrder((o) => ({ ...o, status: s }))}
+      />
 
       <div className="relative flex-1">
         <LiveMap

@@ -1,6 +1,8 @@
 import { SiteNav } from "@/components/site-nav";
 import { Hero } from "@/components/hero";
 import { Grid } from "@/components/layout/grid";
+import { SimRuns } from "@/components/sections/sim-runs";
+import { H3Dispatch } from "@/components/sections/h3-dispatch";
 import { LogoStrip } from "@/components/sections/logo-strip";
 import { FeatureTabs } from "@/components/sections/feature-tabs";
 import { TarotCards } from "@/components/sections/tarot-cards";
@@ -56,6 +58,8 @@ export default function Home() {
         <Grid cols={1} className="-mt-[79px] h-[79px]" />
         <Hero />
         <LogoStrip />
+        <SimRuns />
+        <H3Dispatch />
         <FeatureTabs />
         <TarotCards />
         <Manifesto />

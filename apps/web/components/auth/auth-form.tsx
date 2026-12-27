@@ -1,45 +1,75 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import { ArrowRight, Loader2, Mail } from "lucide-react";
+import { ArrowRight, Loader2, Mail, User, Bike } from "lucide-react";
+import { AuthError, landingPathFor, login, register, type Role } from "@/lib/auth/client";
 
-export type AuthField = "name" | "email" | "password";
+export type AuthField = "name" | "email" | "password" | "role";
 
 interface Props {
   mode: "signin" | "signup";
   fields: AuthField[];
   submitLabel: string;
-  afterSubmit?: () => void;
+  afterSubmit?: (opts: { role: Role }) => void;
   footer?: ReactNode;
+}
+
+function safeNext(): string | null {
+  if (typeof window === "undefined") return null;
+  const raw = new URLSearchParams(window.location.search).get("next");
+  if (!raw) return null;
+  // Only allow same-origin relative paths; reject protocol-relative and absolute URLs.
+  if (!raw.startsWith("/") || raw.startsWith("//")) return null;
+  return raw;
 }
 
 export function AuthForm({ mode, fields, submitLabel, afterSubmit }: Props) {
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [role, setRole] = useState<Role>("customer");
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setError(null);
+    const form = new FormData(e.currentTarget);
+    const email = String(form.get("email") ?? "").trim();
+    const password = String(form.get("password") ?? "");
+    const name = String(form.get("name") ?? "").trim();
+
     setLoading(true);
-    // Demo: no backend behind this. Simulate a round-trip then redirect to /order/demo.
-    window.setTimeout(() => {
+    try {
+      const session =
+        mode === "signup"
+          ? await register({ name, email, password, role })
+          : await login({ email, password });
+      if (afterSubmit) afterSubmit({ role: session.user.role });
+      else window.location.href = safeNext() ?? landingPathFor(session.user.role);
+    } catch (err) {
+      if (err instanceof AuthError) setError(err.message);
+      else setError("Unexpected error. Try again.");
       setLoading(false);
-      if (afterSubmit) afterSubmit();
-      else window.location.href = "/order/demo";
-    }, 700);
+    }
   };
+
+  const showRole = mode === "signup" && fields.includes("role");
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       <div className="grid grid-cols-2 gap-3">
         <button
           type="button"
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-medium text-foreground transition hover:border-border-strong"
+          disabled
+          title="Social sign-in coming soon"
+          className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-medium text-foreground/60 opacity-70"
         >
           <GithubIcon />
           GitHub
         </button>
         <button
           type="button"
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-medium text-foreground transition hover:border-border-strong"
+          disabled
+          title="Social sign-in coming soon"
+          className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-medium text-foreground/60 opacity-70"
         >
           <Mail className="h-4 w-4" />
           Google
@@ -81,10 +111,39 @@ export function AuthForm({ mode, fields, submitLabel, afterSubmit }: Props) {
           placeholder="••••••••"
           required
           minLength={mode === "signup" ? 8 : undefined}
-          hint={
-            mode === "signup" ? "At least 8 characters" : undefined
-          }
+          hint={mode === "signup" ? "At least 8 characters" : undefined}
         />
+      )}
+
+      {showRole && (
+        <div className="space-y-2">
+          <span className="text-xs font-medium text-foreground">I am a</span>
+          <div className="grid grid-cols-2 gap-2">
+            <RoleTile
+              active={role === "customer"}
+              onClick={() => setRole("customer")}
+              icon={<User className="h-4 w-4" />}
+              title="Customer"
+              subtitle="Order & track"
+            />
+            <RoleTile
+              active={role === "rider"}
+              onClick={() => setRole("rider")}
+              icon={<Bike className="h-4 w-4" />}
+              title="Rider"
+              subtitle="Deliver orders"
+            />
+          </div>
+        </div>
+      )}
+
+      {error && (
+        <p
+          role="alert"
+          className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+        >
+          {error}
+        </p>
       )}
 
       <button
@@ -106,9 +165,52 @@ export function AuthForm({ mode, fields, submitLabel, afterSubmit }: Props) {
       </button>
 
       <p className="text-center text-[11px] text-muted-foreground">
-        Demo app · no credentials are sent anywhere
+        {mode === "signup"
+          ? "By creating an account you agree to our terms."
+          : "Your session stays on this device."}
       </p>
     </form>
+  );
+}
+
+function RoleTile({
+  active,
+  onClick,
+  icon,
+  title,
+  subtitle,
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: ReactNode;
+  title: string;
+  subtitle: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={
+        "flex items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition " +
+        (active
+          ? "border-foreground bg-foreground/5"
+          : "border-border bg-background hover:border-border-strong")
+      }
+    >
+      <span
+        className={
+          "flex h-8 w-8 items-center justify-center rounded-md " +
+          (active ? "bg-foreground text-background" : "bg-muted text-foreground")
+        }
+      >
+        {icon}
+      </span>
+      <span className="flex flex-col">
+        <span className="text-sm font-medium text-foreground">{title}</span>
+        <span className="text-[11px] text-muted-foreground">{subtitle}</span>
+      </span>
+    </button>
   );
 }
 

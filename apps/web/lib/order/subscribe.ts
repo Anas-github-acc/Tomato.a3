@@ -2,6 +2,27 @@ import type { LngLat, OrderSnapshot, OrderStatus } from "@/lib/types/order";
 import { routeViaStreets } from "@/lib/route";
 import { makeInitialSnapshot, subscribeDemoOrder } from "@/lib/demo/order-stream";
 
+// Backend ships uppercase enum values (PLACED, ACCEPTED, READY, PICKED_UP, DELIVERED, CANCELLED);
+// the client UI uses finer-grained lowercase statuses. Map once, here.
+function normalizeStatus(raw: unknown): OrderStatus | null {
+  if (typeof raw !== "string") return null;
+  switch (raw.toUpperCase()) {
+    case "PLACED": return "placed";
+    case "ACCEPTED": return "dispatched";
+    case "READY": return "dispatched";
+    case "PICKED_UP": return "picked_up";
+    case "DELIVERED": return "delivered";
+    case "CANCELLED": return "cancelled";
+    default:
+      // Already a valid frontend status?
+      const lower = raw.toLowerCase();
+      if (["placed", "paid", "dispatched", "picked_up", "on_the_way", "arriving", "delivered", "cancelled"].includes(lower)) {
+        return lower as OrderStatus;
+      }
+      return null;
+  }
+}
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 /** Subscribe to live order updates. Uses the real SSE endpoint when
@@ -60,8 +81,9 @@ export function subscribeOrder(
     gotFirst = true;
     try {
       const data = JSON.parse((ev as MessageEvent).data);
-      if (typeof data.status === "string") {
-        snapshot = { ...snapshot, status: data.status as OrderStatus };
+      const s = normalizeStatus(data.status);
+      if (s) {
+        snapshot = { ...snapshot, status: s };
         push();
       }
     } catch {
@@ -130,8 +152,9 @@ function mergeSnapshot(
   let next: OrderSnapshot = { ...base };
 
   if (typeof order.id === "string") next = { ...next, id: order.id };
-  if (typeof order.status === "string") {
-    next = { ...next, status: order.status as OrderStatus };
+  const s = normalizeStatus(order.status);
+  if (s) {
+    next = { ...next, status: s };
   }
   if (typeof order.eta_seconds === "number") {
     next = { ...next, etaSeconds: order.eta_seconds };

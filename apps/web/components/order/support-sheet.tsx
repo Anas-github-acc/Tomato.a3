@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Send, Sparkles, X } from "lucide-react";
 import { STATUS_LABELS, type OrderSnapshot } from "@/lib/types/order";
+import { ApiError } from "@/lib/api/fetch";
+import { useSession } from "@/lib/auth/hooks";
+import { askSupport, type SupportSource } from "@/lib/support/ask";
 
 interface Props {
   open: boolean;
@@ -13,22 +16,19 @@ interface Props {
 interface Msg {
   role: "user" | "assistant";
   text: string;
+  sources?: SupportSource[];
 }
 
 const SUGGESTIONS = [
   "Where is my order?",
-  "Can I change the delivery address?",
-  "My food is late. What's happening?",
+  "How long until it arrives?",
+  "Why is my order late?",
 ];
 
 export function SupportSheet({ open, onClose, order }: Props) {
-  const [messages, setMessages] = useState<Msg[]>([
-    {
-      role: "assistant",
-      text:
-        "Hi! This is a demo helper for your sample order. What would you like to know?",
-    },
-  ]);
+  const { user } = useSession();
+  const isDemo = order.id === "demo" || !user;
+  const [messages, setMessages] = useState<Msg[]>([]);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
   const endRef = useRef<HTMLDivElement | null>(null);
@@ -37,16 +37,28 @@ export function SupportSheet({ open, onClose, order }: Props) {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, pending]);
 
-  const ask = (text: string) => {
-    if (!text.trim()) return;
+  const ask = async (text: string) => {
+    if (!text.trim() || pending) return;
     setMessages((m) => [...m, { role: "user", text }]);
     setDraft("");
     setPending(true);
-    // Demo replies, built only from the order shown on screen.
-    setTimeout(() => {
-      setMessages((m) => [...m, draftReply(text, order)]);
-      setPending(false);
-    }, 900);
+    if (isDemo) {
+      // Demo replies, built only from the order shown on screen.
+      setTimeout(() => {
+        setMessages((m) => [...m, draftReply(text, order)]);
+        setPending(false);
+      }, 900);
+      return;
+    }
+    let reply: Msg;
+    try {
+      const res = await askSupport(order.id, text);
+      reply = { role: "assistant", text: res.answer, sources: res.sources };
+    } catch (err) {
+      reply = { role: "assistant", text: errorText(err) };
+    }
+    setMessages((m) => [...m, reply]);
+    setPending(false);
   };
 
   if (!open) return null;
@@ -67,9 +79,11 @@ export function SupportSheet({ open, onClose, order }: Props) {
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-foreground" />
             <span className="text-sm font-medium">Support · AI</span>
-            <span className="rounded border border-border px-1.5 py-[1px] font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-              demo
-            </span>
+            {isDemo && (
+              <span className="rounded border border-border px-1.5 py-[1px] font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                demo
+              </span>
+            )}
           </div>
           <button
             type="button"
@@ -82,6 +96,14 @@ export function SupportSheet({ open, onClose, order }: Props) {
         </div>
 
         <div className="flex-1 space-y-3 overflow-y-auto px-5 py-5">
+          <MessageBubble
+            msg={{
+              role: "assistant",
+              text: isDemo
+                ? "Hi! This is a demo helper for your sample order. What would you like to know?"
+                : "Hi! Ask me anything about this order.",
+            }}
+          />
           {messages.map((m, i) => (
             <MessageBubble key={i} msg={m} />
           ))}
@@ -89,7 +111,7 @@ export function SupportSheet({ open, onClose, order }: Props) {
           <div ref={endRef} />
         </div>
 
-        {messages.length <= 1 && (
+        {messages.length === 0 && (
           <div className="flex flex-wrap gap-2 border-t border-border px-5 py-3">
             {SUGGESTIONS.map((s) => (
               <button
@@ -114,6 +136,7 @@ export function SupportSheet({ open, onClose, order }: Props) {
           <input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
+            maxLength={1000}
             placeholder="Ask about this order…"
             className="flex-1 rounded-lg border border-border bg-background/50 px-3 py-2 text-sm placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none"
           />
@@ -147,6 +170,21 @@ function MessageBubble({ msg }: { msg: Msg }) {
         <div className="rounded-lg rounded-bl-sm border border-border bg-background/60 px-3 py-2 text-sm text-foreground">
           {msg.text}
         </div>
+        {msg.sources && msg.sources.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+              Sources
+            </span>
+            {msg.sources.map((s, i) => (
+              <span
+                key={i}
+                className="rounded border border-border px-1.5 py-[1px] font-mono text-[10px] text-muted-foreground"
+              >
+                {s.tool}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -160,6 +198,23 @@ function TypingDots() {
       <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground" />
     </div>
   );
+}
+
+function errorText(err: unknown): string {
+  if (!(err instanceof ApiError)) return "Could not reach the server. Try again.";
+  switch (err.status) {
+    case 429:
+      return "The AI is busy — give it a few seconds.";
+    case 503:
+      return "AI support is temporarily unavailable.";
+    case 502:
+      return "The AI service returned an error.";
+    case 403:
+    case 404:
+      return "I can't look up this order.";
+    default:
+      return err.message;
+  }
 }
 
 function draftReply(text: string, order: OrderSnapshot): Msg {

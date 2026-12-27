@@ -1,16 +1,22 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, MessageCircle, Phone } from "lucide-react";
-import type { OrderSnapshot } from "@/lib/types/order";
+import type { OrderSnapshot, OrderStatus } from "@/lib/types/order";
 import { STATUS_HINTS, STATUS_LABELS, STATUS_ORDER } from "@/lib/types/order";
+import type { AuthUser } from "@/lib/auth/client";
+import { useSession } from "@/lib/auth/hooks";
+import { ApiError, transitionOrder, type ApiOrderStatus } from "@/lib/order/status";
 
 interface Props {
   order: OrderSnapshot;
   onOpenSupport: () => void;
+  onOptimisticStatus?: (s: OrderStatus) => void;
 }
 
-export function OrderSidebar({ order, onOpenSupport }: Props) {
+export function OrderSidebar({ order, onOpenSupport, onOptimisticStatus }: Props) {
+  const { user } = useSession();
   const mins = Math.floor(order.etaSeconds / 60);
   const secs = String(order.etaSeconds % 60).padStart(2, "0");
   const currentIdx = STATUS_ORDER.indexOf(order.status);
@@ -177,6 +183,16 @@ export function OrderSidebar({ order, onOpenSupport }: Props) {
         </div>
       </div>
 
+      {/* Order actions */}
+      {user && order.id !== "demo" && (
+        <OrderActions
+          key={order.id}
+          order={order}
+          role={user.role}
+          onOptimisticStatus={onOptimisticStatus}
+        />
+      )}
+
       {/* Actions */}
       <div className="mt-auto flex flex-col gap-2 px-5 py-5">
         <button
@@ -192,6 +208,127 @@ export function OrderSidebar({ order, onOpenSupport }: Props) {
         </button>
       </div>
     </aside>
+  );
+}
+
+// Keys are lowercase: the live stream may send backend names (e.g. "ACCEPTED")
+// as well as the frontend's OrderStatus values.
+const API_STATUS: Record<string, ApiOrderStatus> = {
+  placed: "PLACED",
+  paid: "PLACED",
+  dispatched: "ACCEPTED",
+  accepted: "ACCEPTED",
+  ready: "READY",
+  picked_up: "PICKED_UP",
+  on_the_way: "PICKED_UP",
+  arriving: "PICKED_UP",
+  delivered: "DELIVERED",
+  cancelled: "CANCELLED",
+};
+
+interface Action {
+  label: string;
+  to: ApiOrderStatus;
+  optimistic: OrderStatus;
+  danger?: boolean;
+  reason?: () => string | null | undefined; // null aborts the action
+}
+
+function actionsFor(role: AuthUser["role"], status: ApiOrderStatus): Action[] {
+  if (role === "customer" && status === "PLACED") {
+    return [
+      {
+        label: "Cancel order",
+        to: "CANCELLED",
+        optimistic: "cancelled",
+        danger: true,
+        reason: () => {
+          const r = window.prompt("Reason? (optional)");
+          return r === null ? null : r.trim().slice(0, 500) || undefined;
+        },
+      },
+    ];
+  }
+  if (role === "restaurant" && status === "PLACED") {
+    return [
+      { label: "Accept order", to: "ACCEPTED", optimistic: "dispatched" },
+      {
+        label: "Decline",
+        to: "CANCELLED",
+        optimistic: "cancelled",
+        danger: true,
+        reason: () => "restaurant declined",
+      },
+    ];
+  }
+  if (role === "restaurant" && status === "ACCEPTED") {
+    return [{ label: "Mark ready", to: "READY", optimistic: "dispatched" }];
+  }
+  return [];
+}
+
+function OrderActions({
+  order,
+  role,
+  onOptimisticStatus,
+}: {
+  order: OrderSnapshot;
+  role: AuthUser["role"];
+  onOptimisticStatus?: (s: OrderStatus) => void;
+}) {
+  const [pending, setPending] = useState<ApiOrderStatus | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  // Status we already acted on; hides the buttons until the order moves on.
+  const [actedOn, setActedOn] = useState<OrderStatus | null>(null);
+
+  const current = API_STATUS[order.status.toLowerCase()];
+  const actions = actedOn === order.status ? [] : actionsFor(role, current);
+  if (actions.length === 0) return null;
+
+  const run = async (action: Action) => {
+    const reason = action.reason?.();
+    if (reason === null) return;
+    setPending(action.to);
+    setError(null);
+    try {
+      await transitionOrder(order.id, action.to, reason);
+      setActedOn(order.status);
+      onOptimisticStatus?.(action.optimistic);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not reach the server. Try again.");
+    } finally {
+      setPending(null);
+    }
+  };
+
+  return (
+    <div className="border-b border-border px-5 py-5">
+      <div className="mb-3 text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+        Order actions
+      </div>
+      <div className="flex flex-col gap-2">
+        {actions.map((a) => (
+          <button
+            key={a.label}
+            type="button"
+            onClick={() => run(a)}
+            disabled={pending !== null}
+            className={`rounded-lg border px-4 py-3 text-sm transition disabled:opacity-40 ${
+              a.danger
+                ? "border-red-500/50 text-red-500 hover:bg-red-500/10"
+                : "border-primary bg-primary text-primary-foreground hover:opacity-90"
+            }`}
+          >
+            {pending === a.to ? "Working…" : a.label}
+          </button>
+        ))}
+      </div>
+      {error && (
+        <p role="alert" className="mt-2 text-xs text-red-500">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 
