@@ -62,6 +62,8 @@ const PHASE_LABELS: Record<Phase, string> = {
   speaking: "Speaking",
 };
 
+const GREETING = "Hello! I am Lovely Tomato, here to assist you with anything about Tomato. Ha ha ha!";
+
 const prefersReduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Slow start -> fast middle -> slow finish. */
@@ -648,8 +650,17 @@ export const VoiceAssistant: FC = () => {
     fadeBackdrop(1);
     glide(true, () => {
       goMode("open");
+      const session = sessionRef.current;
+      setAnswer(GREETING);
+      goPhase("speaking");
+      void (async () => {
+        await speak(GREETING, session);
+        if (session !== sessionRef.current) return;
+        // Keep the greeting text visible; it clears on first user transcript (setAnswer("") in onresult).
+        goPhase("listening");
+      })();
     });
-  }, [checkVoice, fadeBackdrop, glide, goMode, goPhase, startMic]);
+  }, [checkVoice, fadeBackdrop, glide, goMode, goPhase, speak, startMic]);
 
   const close = useCallback(() => {
     if (modeRef.current !== "open" && modeRef.current !== "opening") return;
@@ -745,23 +756,26 @@ export const VoiceAssistant: FC = () => {
       )}
 
       {shown && (
-        <>
-          <div className="absolute inset-x-0 top-[calc(50%-10rem)] flex justify-center px-6">
+        <div className="pointer-events-none fixed inset-0 z-[61] flex flex-col items-center justify-center gap-10 px-6">
+          <div className="text-center text-base font-medium">
             <ThinkingIndicator
               showIcon={false}
               words={[notice || PHASE_LABELS[phase]]}
-              className="justify-center text-center text-base font-medium"
+              className="justify-center"
             />
           </div>
+
+          <div aria-hidden className="h-56 w-56" />
 
           <div
             ref={scrollRef}
             aria-live="polite"
-            className="mask-fade-b pointer-events-auto absolute top-[calc(50%+8.5rem)] bottom-4 w-full max-w-xl overflow-y-auto px-6 pb-16 text-center text-lg leading-relaxed [scrollbar-width:none]"
+            className="pointer-events-auto w-full max-w-xl overflow-y-auto px-2 text-center text-lg leading-relaxed [scrollbar-width:none]"
+            style={{ maxHeight: "28vh" }}
           >
             {transcript && <p className="text-foreground/80">{transcript}</p>}
             {answer && (
-              <p className="mt-3 text-[#e23b33]">
+              <p className="text-foreground mt-3">
                 {answer.split(/\s+/).map((word, i) => (
                   <span key={`${i}-${word}`}>
                     <span className="word-in" style={{ animationDelay: `${i * 45}ms` }}>
@@ -772,7 +786,7 @@ export const VoiceAssistant: FC = () => {
               </p>
             )}
           </div>
-        </>
+        </div>
       )}
     </div>
   );
