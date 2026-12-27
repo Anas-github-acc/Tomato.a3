@@ -21,7 +21,7 @@
 |---------|-----|
 | Web App | https://tomato.anasahamad.tech |
 | API Endpoint | https://tomato-api.anasahamad.tech/api/ |
-| API Docs | https://tomato-api.anasahamad.tech/docs |
+| API Docs | https://tomato.anasahamad.tech/docs/api/overview |
 | Health Check | https://tomato-api.anasahamad.tech/healthz |
 
 ---
@@ -269,20 +269,6 @@ Every operation is O(log n). The nearest-rider read touches only the H3 cells ar
 - **Claude Code (Sonnet and Opus)** was used throughout for Go API scaffolding, React component authoring, dispatch logic review and Terraform configuration. All generated code was read and tested before being committed.
 - **Groq** powers the in-app support endpoint (`POST /api/support/ask`) through an OpenAI-compatible interface. The model is configured via the `AI_MODEL` environment variable.
 - **Deepgram** provides speech-to-text (Nova-2) and text-to-speech (Flux) for the landing page voice assistant. The key lives server-side and is proxied through the Next.js app.
-
----
-
-## Project Layout
-
-```
-apps/api              Go API server, dispatch workers, simulator, migrations
-apps/web              Next.js 16 web application
-infra/docker-compose  Local Postgres and Redis
-infra/terraform       AWS infrastructure (ECS Fargate, ap-south-1)
-docs/                 Simulator, deployment, AI support, test report
-```
-
-The API specification is served at [/docs](https://tomato-api.anasahamad.tech/docs) and lives at [apps/api/docs/openapi.yaml](apps/api/docs/openapi.yaml).
 
 ---
 
